@@ -1,0 +1,10 @@
+# TRAINER;id;firstName;lastName;username;password;active;specialization
+# TRAINEE;id;firstName;lastName;username;password;active;birthDate;address
+# TRAINING;id;traineeId;trainerId;trainingName;trainingType;trainingDate;duration
+TRAINEE;1;John;Smith;John.Smith;aB3dE5gH7j;true;1995-03-14;Tbilisi
+TRAINEE;3;John;Smith;John.Smith1;aB3dE5gH7j;true;1995-03-14;Tbilisi
+TRAINEE;4;Michael;Johnson;Michael.Johnson;Zx9vB2nM4p;true;1988-07-22;Los Angeles
+TRAINER;2;Anna;Lee;Anna.Lee;Qw3rTy5uI8;true;Yoga
+TRAINER;5;David;Brown;David.Brown;As4dFg6hJ9;true;Strength Training
+TRAINING;1;1;2;Morning Yoga;Yoga;2026-12-01;60
+TRAINING;2;3;5;Evening Strength Training;Strength Training;2026-12-02;90
