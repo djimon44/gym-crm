@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static com.durmishd.gymcrm.util.Validation.requireText;
+
 @Service
 public class TrainingServiceImpl implements TrainingService {
     private static final Logger log = LoggerFactory.getLogger(TrainingServiceImpl.class);
@@ -44,6 +46,9 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     public Training selectById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id must not be null");
+        }
         Training result = trainingDao.findById(id).orElseThrow(() -> new EntityNotFoundException("Training not found with id: " + id));
         log.debug("Training found with id: {}", id);
         return result;
@@ -85,12 +90,5 @@ public class TrainingServiceImpl implements TrainingService {
         if (trainerDao.findById(training.getTrainerId()).isEmpty()) {
             throw new EntityNotFoundException("Trainer not found with id: " + training.getTrainerId());
         }
-    }
-
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " must not be blank");
-        }
-        return value;
     }
 }

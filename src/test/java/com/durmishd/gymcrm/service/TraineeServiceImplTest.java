@@ -24,8 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -72,6 +74,7 @@ class TraineeServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(trainee));
         verify(dao, never()).create(any());
+        verifyNoInteractions(passwordGenerator, usernameGenerator);
     }
 
     @ParameterizedTest
@@ -82,6 +85,13 @@ class TraineeServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(trainee));
         verify(dao, never()).create(any());
+        verifyNoInteractions(passwordGenerator, usernameGenerator);
+    }
+
+    @Test
+    void should_throwIllegalArgument_when_createWithNull() {
+        assertThrows(IllegalArgumentException.class, () -> service.create(null));
+        verifyNoInteractions(dao, passwordGenerator, usernameGenerator);
     }
 
     @Test
@@ -125,10 +135,25 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void should_throwIllegalArgument_when_updateWithBlankName() {
-        when(dao.findById(1L)).thenReturn(Optional.of(trainee(1L, "John", "Smith")));
+    void should_throwIllegalArgument_when_updateWithNull() {
+        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        verifyNoInteractions(dao);
+    }
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(trainee(1L, " ", "Smith")));
+    @Test
+    void should_leaveStoredTraineeUnchanged_when_updateHasValidFirstNameAndBlankLastName() {
+        Trainee stored = trainee(1L, "John", "Smith");
+        stored.setAddress("Tbilisi");
+        // lenient: the lookup may or may not happen before validation; the stored object must stay intact either way
+        lenient().when(dao.findById(1L)).thenReturn(Optional.of(stored));
+        Trainee changes = trainee(1L, "Johnny", " ");
+        changes.setAddress("Batumi");
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(changes));
+
+        assertEquals("John", stored.getFirstName());
+        assertEquals("Smith", stored.getLastName());
+        assertEquals("Tbilisi", stored.getAddress());
         verify(dao, never()).update(any());
     }
 
@@ -145,6 +170,18 @@ class TraineeServiceImplTest {
         when(dao.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> service.selectById(1L));
+    }
+
+    @Test
+    void should_throwIllegalArgument_when_selectByIdWithNull() {
+        assertThrows(IllegalArgumentException.class, () -> service.selectById(null));
+        verifyNoInteractions(dao);
+    }
+
+    @Test
+    void should_throwIllegalArgument_when_deleteWithNull() {
+        assertThrows(IllegalArgumentException.class, () -> service.delete(null));
+        verifyNoInteractions(dao);
     }
 
     @Test

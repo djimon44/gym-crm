@@ -11,7 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Objects;
+
+import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
 public class TrainerServiceImpl implements TrainerService {
@@ -38,8 +39,14 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     public Trainer create(Trainer trainer) {
+        if (trainer == null) {
+            throw new IllegalArgumentException("Trainer must not be null");
+        }
+        String firstName = requireText(trainer.getFirstName(), "First name");
+        String lastName = requireText(trainer.getLastName(), "Last name");
+
         trainer.setPassword(passwordGenerator.generatePassword());
-        trainer.setUsername(usernameGenerator.generateUsername(requireText(trainer.getFirstName(), "First name"), requireText(trainer.getLastName(), "Last name")));
+        trainer.setUsername(usernameGenerator.generateUsername(firstName, lastName));
         trainer.setActive(true);
         Trainer createdTrainer = trainerDao.create(trainer);
         log.info("Created trainer with username: {}", trainer.getUsername());
@@ -48,12 +55,15 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     public Trainer update(Trainer trainer) {
-        if (trainer.getUserId() == null) {
-            throw new IllegalArgumentException("Trainer userId is null");
+        if (trainer == null || trainer.getUserId() == null) {
+            throw new IllegalArgumentException("Trainer and its userId must not be null");
         }
+        String firstName = requireText(trainer.getFirstName(), "First name");
+        String lastName = requireText(trainer.getLastName(), "Last name");
+
         Trainer existing = selectById(trainer.getUserId());
-        existing.setFirstName(requireText(trainer.getFirstName(), "First name"));
-        existing.setLastName(requireText(trainer.getLastName(), "Last name"));
+        existing.setFirstName(firstName);
+        existing.setLastName(lastName);
         existing.setSpecialization(trainer.getSpecialization());
         trainerDao.update(existing);
         log.info("Updated trainer with id: {}", existing.getUserId());
@@ -62,6 +72,9 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     public Trainer selectById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id must not be null");
+        }
         Trainer result = trainerDao.findById(id).orElseThrow(() -> new EntityNotFoundException("Trainer not found with id: " + id));
         log.debug("Trainer found with id: {}", id);
         return result;
@@ -72,12 +85,5 @@ public class TrainerServiceImpl implements TrainerService {
         List<Trainer> result = trainerDao.findAll();
         log.debug("Found {} trainers", result.size());
         return result;
-    }
-
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " must not be blank");
-        }
-        return value;
     }
 }

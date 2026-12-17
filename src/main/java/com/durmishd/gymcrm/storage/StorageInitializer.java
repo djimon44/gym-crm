@@ -46,7 +46,7 @@ public class StorageInitializer implements BeanPostProcessor {
         try (var reader = new BufferedReader(new InputStreamReader(dataFile.getInputStream(), StandardCharsets.UTF_8))) {
             return reader.lines()
                     .filter(line -> line.startsWith(prefix))
-                    .map(line -> line.split(";"))
+                    .map(line -> line.split(";", -1))
                     .toList();
         } catch (UncheckedIOException | IOException e) {
             throw new IllegalStateException("Failed to read data file from " + dataFile.getFilename(), e);

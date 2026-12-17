@@ -20,6 +20,7 @@ class StorageInitializerTest {
 
     private static final String DATA_FILE = "storage/test-data.csv";
     private static final String MALFORMED_FILE = "storage/malformed-data.csv";
+    private static final String EMPTY_LAST_FIELD_FILE = "storage/empty-last-field.csv";
 
     private StorageInitializer initializer;
 
@@ -67,6 +68,20 @@ class StorageInitializerTest {
         assertEquals("Morning Yoga", training.getTrainingName());
         assertEquals(1L, training.getTraineeId());
         assertEquals(2L, training.getTrainerId());
+    }
+
+    @Test
+    void should_loadTraineeWithEmptyAddress_when_lastColumnIsEmpty() {
+        initializer.setDataFile(new ClassPathResource(EMPTY_LAST_FIELD_FILE));
+        Map<Long, Trainee> storage = new HashMap<>();
+
+        initializer.postProcessAfterInitialization(storage, StorageNames.TRAINEES);
+
+        assertEquals(1, storage.size());
+        Trainee nika = storage.get(4L);
+        assertEquals("Nika.Kapanadze", nika.getUsername());
+        assertEquals(LocalDate.of(1998, 5, 1), nika.getDateOfBirth());
+        assertEquals("", nika.getAddress());
     }
 
     @Test

@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -123,6 +124,12 @@ class TrainingServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> service.create(training));
         verify(trainingDao, never()).create(any());
+    }
+
+    @Test
+    void should_throwIllegalArgument_when_selectByIdWithNull() {
+        assertThrows(IllegalArgumentException.class, () -> service.selectById(null));
+        verifyNoInteractions(trainingDao);
     }
 
     @Test

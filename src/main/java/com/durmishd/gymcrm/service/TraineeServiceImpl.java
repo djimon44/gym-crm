@@ -11,8 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
+
+import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
 public class TraineeServiceImpl implements TraineeService {
@@ -39,8 +40,14 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     public Trainee create(Trainee trainee) {
+        if (trainee == null) {
+            throw new IllegalArgumentException("Trainee must not be null");
+        }
+        String firstName = requireText(trainee.getFirstName(), "First name");
+        String lastName = requireText(trainee.getLastName(), "Last name");
+
         trainee.setPassword(passwordGenerator.generatePassword());
-        trainee.setUsername(usernameGenerator.generateUsername(requireText(trainee.getFirstName(), "First name"), requireText(trainee.getLastName(), "Last name")));
+        trainee.setUsername(usernameGenerator.generateUsername(firstName, lastName));
         trainee.setActive(true);
         Trainee createdTrainee = dao.create(trainee);
         log.info("Created trainee with username: {}", trainee.getUsername());
@@ -49,12 +56,15 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     public Trainee update(Trainee trainee) {
-        if (trainee.getUserId() == null) {
-            throw new IllegalArgumentException("Trainee userId is null");
+        if (trainee == null || trainee.getUserId() == null) {
+            throw new IllegalArgumentException("Trainee and its userId must not be null");
         }
+        String firstName = requireText(trainee.getFirstName(), "First name");
+        String lastName = requireText(trainee.getLastName(), "Last name");
+
         Trainee existing = selectById(trainee.getUserId());
-        existing.setFirstName(requireText(trainee.getFirstName(), "First name"));
-        existing.setLastName(requireText(trainee.getLastName(), "Last name"));
+        existing.setFirstName(firstName);
+        existing.setLastName(lastName);
         existing.setDateOfBirth(trainee.getDateOfBirth());
         existing.setAddress(trainee.getAddress());
         dao.update(existing);
@@ -64,6 +74,9 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     public void delete(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id must not be null");
+        }
         Optional<Trainee> deleted = dao.delete(id);
         if (deleted.isPresent()) {
             log.info("Deleted trainee with id: {}", id);
@@ -74,6 +87,9 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     public Trainee selectById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id must not be null");
+        }
         Trainee result = dao.findById(id).orElseThrow(() -> new EntityNotFoundException("Trainee not found with id: " + id));
         log.debug("Trainee found with id: {}", id);
         return result;
@@ -84,12 +100,5 @@ public class TraineeServiceImpl implements TraineeService {
         List<Trainee> result = dao.findAll();
         log.debug("Found {} trainees", result.size());
         return result;
-    }
-
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " must not be blank");
-        }
-        return value;
     }
 }
