@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gymcrm
+      POSTGRES_USER: gymcrm
+      POSTGRES_PASSWORD: localdev
+    ports:
+      - "5432:5432"
