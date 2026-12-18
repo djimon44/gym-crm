@@ -1,14 +1,15 @@
 package com.durmishd.gymcrm.dao;
 
+import com.durmishd.gymcrm.criteria.TraineeTrainingCriteria;
+import com.durmishd.gymcrm.criteria.TrainerTrainingCriteria;
 import com.durmishd.gymcrm.model.Training;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface TrainingDao {
     Training create(Training training);
 
-    Optional<Training> findById(Long id);
+    List<Training> findTraineeTrainings(String traineeUsername, TraineeTrainingCriteria criteria);
 
-    List<Training> findAll();
+    List<Training> findTrainerTrainings(String trainerUsername, TrainerTrainingCriteria criteria);
 }

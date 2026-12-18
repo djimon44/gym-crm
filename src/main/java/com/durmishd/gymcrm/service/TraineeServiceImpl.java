@@ -11,9 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
-
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
@@ -60,50 +57,37 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
+    public Trainee selectByUsername(String username) {
+        requireText(username, "Username");
+        Trainee result = dao.findByUsername(username).orElseThrow(() -> {
+            log.warn("Trainee not found with username: {}", username);
+            return new EntityNotFoundException("Trainee not found with username: " + username);
+        });
+        log.debug("Trainee found with username: {}", username);
+        return result;
+    }
+
+    @Override
     public Trainee update(Trainee trainee) {
-        if (trainee == null || trainee.getId() == null) {
-            throw new IllegalArgumentException("Trainee and its id must not be null");
+        if (trainee == null || trainee.getUser() == null) {
+            throw new IllegalArgumentException("Trainee and its user must not be null");
         }
         String firstName = requireText(trainee.getUser().getFirstName(), "First name");
         String lastName = requireText(trainee.getUser().getLastName(), "Last name");
 
-        Trainee existing = selectById(trainee.getId());
+        Trainee existing = selectByUsername(trainee.getUser().getUsername());
         existing.getUser().setFirstName(firstName);
         existing.getUser().setLastName(lastName);
         existing.setDateOfBirth(trainee.getDateOfBirth());
         existing.setAddress(trainee.getAddress());
-        dao.update(existing);
-        log.info("Updated trainee with id: {}", existing.getId());
+        log.info("Updated trainee with username: {}", existing.getUser().getUsername());
         return existing;
     }
 
     @Override
-    public void delete(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("Id must not be null");
-        }
-        Optional<Trainee> deleted = dao.delete(id);
-        if (deleted.isPresent()) {
-            log.info("Deleted trainee with id: {}", id);
-        } else {
-            throw new EntityNotFoundException("Trainee not found with id: " + id);
-        }
-    }
-
-    @Override
-    public Trainee selectById(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("Id must not be null");
-        }
-        Trainee result = dao.findById(id).orElseThrow(() -> new EntityNotFoundException("Trainee not found with id: " + id));
-        log.debug("Trainee found with id: {}", id);
-        return result;
-    }
-
-    @Override
-    public List<Trainee> selectAll() {
-        List<Trainee> result = dao.findAll();
-        log.debug("Found {} trainees", result.size());
-        return result;
+    public void delete(String username) {
+        Trainee trainee = selectByUsername(username);
+        dao.delete(trainee);
+        log.info("Deleted trainee with username: {}", username);
     }
 }

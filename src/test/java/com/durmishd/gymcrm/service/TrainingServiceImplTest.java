@@ -3,11 +3,13 @@ package com.durmishd.gymcrm.service;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.dao.TrainingDao;
+import com.durmishd.gymcrm.dao.TrainingTypeDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainee;
 import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.Training;
 import com.durmishd.gymcrm.model.TrainingType;
+import com.durmishd.gymcrm.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,10 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +38,8 @@ class TrainingServiceImplTest {
     private TraineeDao traineeDao;
     @Mock
     private TrainerDao trainerDao;
+    @Mock
+    private TrainingTypeDao trainingTypeDao;
 
     private TrainingServiceImpl service;
     private Training training;
@@ -49,16 +50,26 @@ class TrainingServiceImplTest {
         service.setTrainingDao(trainingDao);
         service.setTraineeDao(traineeDao);
         service.setTrainerDao(trainerDao);
+        service.setTrainingTypeDao(trainingTypeDao);
         training = validTraining();
     }
 
     @Test
-    void should_createTraining_when_allFieldsValidAndParticipantsExist() {
-        when(traineeDao.findById(1L)).thenReturn(Optional.of(new Trainee()));
-        when(trainerDao.findById(2L)).thenReturn(Optional.of(new Trainer()));
+    void should_createTrainingWithManagedReferences_when_allFieldsValidAndParticipantsExist() {
+        Trainee managedTrainee = new Trainee();
+        Trainer managedTrainer = new Trainer();
+        TrainingType managedYoga = new TrainingType("Yoga");
+        when(traineeDao.findByUsername("John.Smith")).thenReturn(Optional.of(managedTrainee));
+        when(trainerDao.findByUsername("Anna.Lee")).thenReturn(Optional.of(managedTrainer));
+        when(trainingTypeDao.findByName("Yoga")).thenReturn(Optional.of(managedYoga));
         when(trainingDao.create(training)).thenReturn(training);
 
-        assertSame(training, service.create(training));
+        Training result = service.create(training);
+
+        assertSame(training, result);
+        assertSame(managedTrainee, result.getTrainee());
+        assertSame(managedTrainer, result.getTrainer());
+        assertSame(managedYoga, result.getTrainingType());
         verify(trainingDao).create(training);
     }
 
@@ -69,13 +80,13 @@ class TrainingServiceImplTest {
     }
 
     @Test
-    void should_throwIllegalArgument_when_traineeIdIsNull() {
-        assertInvalid(t -> t.setTrainee(new Trainee()));
+    void should_throwIllegalArgument_when_traineeIsNull() {
+        assertInvalid(t -> t.setTrainee(null));
     }
 
     @Test
-    void should_throwIllegalArgument_when_trainerIdIsNull() {
-        assertInvalid(t -> t.setTrainer(new Trainer()));
+    void should_throwIllegalArgument_when_trainerIsNull() {
+        assertInvalid(t -> t.setTrainer(null));
     }
 
     @Test
@@ -111,7 +122,7 @@ class TrainingServiceImplTest {
 
     @Test
     void should_throwEntityNotFound_when_traineeIsMissing() {
-        when(traineeDao.findById(1L)).thenReturn(Optional.empty());
+        when(traineeDao.findByUsername("John.Smith")).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> service.create(training));
         verify(trainingDao, never()).create(any());
@@ -119,39 +130,11 @@ class TrainingServiceImplTest {
 
     @Test
     void should_throwEntityNotFound_when_trainerIsMissing() {
-        when(traineeDao.findById(1L)).thenReturn(Optional.of(new Trainee()));
-        when(trainerDao.findById(2L)).thenReturn(Optional.empty());
+        when(traineeDao.findByUsername("John.Smith")).thenReturn(Optional.of(new Trainee()));
+        when(trainerDao.findByUsername("Anna.Lee")).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> service.create(training));
         verify(trainingDao, never()).create(any());
-    }
-
-    @Test
-    void should_throwIllegalArgument_when_selectByIdWithNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.selectById(null));
-        verifyNoInteractions(trainingDao);
-    }
-
-    @Test
-    void should_returnTraining_when_selectByIdOfExisting() {
-        when(trainingDao.findById(1L)).thenReturn(Optional.of(training));
-
-        assertSame(training, service.selectById(1L));
-    }
-
-    @Test
-    void should_throwEntityNotFound_when_selectByIdOfMissing() {
-        when(trainingDao.findById(1L)).thenReturn(Optional.empty());
-
-        assertThrows(EntityNotFoundException.class, () -> service.selectById(1L));
-    }
-
-    @Test
-    void should_delegateToDao_when_selectAll() {
-        List<Training> all = List.of(training);
-        when(trainingDao.findAll()).thenReturn(all);
-
-        assertSame(all, service.selectAll());
     }
 
     private void assertInvalid(Consumer<Training> breakIt) {
@@ -163,9 +146,9 @@ class TrainingServiceImplTest {
 
     private static Training validTraining() {
         Trainee trainee = new Trainee();
-        ReflectionTestUtils.setField(trainee, "id", 1L);
+        trainee.setUser(user("John.Smith"));
         Trainer trainer = new Trainer();
-        ReflectionTestUtils.setField(trainer, "id", 2L);
+        trainer.setUser(user("Anna.Lee"));
 
         Training training = new Training();
         training.setTrainee(trainee);
@@ -175,5 +158,11 @@ class TrainingServiceImplTest {
         training.setTrainingDate(LocalDate.of(2026, 12, 1));
         training.setDurationMinutes(60);
         return training;
+    }
+
+    private static User user(String username) {
+        User user = new User();
+        user.setUsername(username);
+        return user;
     }
 }

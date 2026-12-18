@@ -1,6 +1,7 @@
 package com.durmishd.gymcrm.service;
 
 import com.durmishd.gymcrm.dao.TrainerDao;
+import com.durmishd.gymcrm.dao.TrainingTypeDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.TrainingType;
@@ -15,9 +16,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,6 +36,8 @@ class TrainerServiceImplTest {
     @Mock
     private TrainerDao dao;
     @Mock
+    private TrainingTypeDao trainingTypeDao;
+    @Mock
     private PasswordGenerator passwordGenerator;
     @Mock
     private UsernameGenerator usernameGenerator;
@@ -47,6 +48,7 @@ class TrainerServiceImplTest {
     void setUp() {
         service = new TrainerServiceImpl();
         service.setTrainerDao(dao);
+        service.setTrainingTypeDao(trainingTypeDao);
         service.setPasswordGenerator(passwordGenerator);
         service.setUsernameGenerator(usernameGenerator);
     }
@@ -54,6 +56,9 @@ class TrainerServiceImplTest {
     @Test
     void should_setGeneratedCredentialsAndActivate_when_create() {
         Trainer trainer = trainer(null, "Anna", "Lee");
+        trainer.setSpecialization(new TrainingType("Yoga"));
+        TrainingType managedYoga = new TrainingType("Yoga");
+        when(trainingTypeDao.findByName("Yoga")).thenReturn(Optional.of(managedYoga));
         when(passwordGenerator.generatePassword()).thenReturn("Pa55w0rd!x");
         when(usernameGenerator.generateUsername("Anna", "Lee")).thenReturn("Anna.Lee1");
         when(dao.create(trainer)).thenReturn(trainer);
@@ -61,6 +66,7 @@ class TrainerServiceImplTest {
         Trainer result = service.create(trainer);
 
         assertSame(trainer, result);
+        assertSame(managedYoga, result.getSpecialization());
         assertEquals("Anna.Lee1", result.getUser().getUsername());
         assertEquals("Pa55w0rd!x", result.getUser().getPassword());
         assertTrue(result.getUser().isActive());
@@ -97,40 +103,38 @@ class TrainerServiceImplTest {
 
     @Test
     void should_keepUsernameAndPassword_when_update() {
-        Trainer existing = trainer(1L, "Anna", "Lee");
-        existing.getUser().setUsername("Anna.Lee");
+        Trainer existing = trainer("Anna.Lee", "Anna", "Lee");
         existing.getUser().setPassword("oldPass123");
         existing.setSpecialization(new TrainingType("Yoga"));
-        when(dao.findById(1L)).thenReturn(Optional.of(existing));
+        when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.of(existing));
 
-        Trainer changes = trainer(1L, "Ann", "Leigh");
-        changes.getUser().setUsername("hacker");
+        Trainer changes = trainer("Anna.Lee", "Ann", "Leigh");
         changes.getUser().setPassword("newPass");
         TrainingType pilates = new TrainingType("Pilates");
         changes.setSpecialization(pilates);
 
         Trainer result = service.update(changes);
 
+        assertSame(existing, result);
         assertEquals("Anna.Lee", result.getUser().getUsername());
         assertEquals("oldPass123", result.getUser().getPassword());
         assertEquals("Ann", result.getUser().getFirstName());
         assertEquals("Leigh", result.getUser().getLastName());
         assertSame(pilates, result.getSpecialization());
-        verify(dao).update(existing);
+        verify(dao, never()).create(any());
     }
 
     @Test
-    void should_throwEntityNotFound_when_updateWithMissingId() {
-        when(dao.findById(7L)).thenReturn(Optional.empty());
+    void should_throwEntityNotFound_when_updateWithMissingUsername() {
+        when(dao.findByUsername("Ghost.User")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.update(trainer(7L, "Anna", "Lee")));
-        verify(dao, never()).update(any());
+        assertThrows(EntityNotFoundException.class, () -> service.update(trainer("Ghost.User", "Anna", "Lee")));
     }
 
     @Test
-    void should_throwIllegalArgument_when_updateWithNullId() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(trainer(null, "Anna", "Lee")));
-        verify(dao, never()).update(any());
+    void should_throwIllegalArgument_when_updateWithNullUser() {
+        assertThrows(IllegalArgumentException.class, () -> service.update(new Trainer()));
+        verifyNoInteractions(dao);
     }
 
     @Test
@@ -141,12 +145,12 @@ class TrainerServiceImplTest {
 
     @Test
     void should_leaveStoredTrainerUnchanged_when_updateHasValidFirstNameAndBlankLastName() {
-        Trainer stored = trainer(1L, "Anna", "Lee");
+        Trainer stored = trainer("Anna.Lee", "Anna", "Lee");
         TrainingType yoga = new TrainingType("Yoga");
         stored.setSpecialization(yoga);
         // lenient: the lookup may or may not happen before validation; the stored object must stay intact either way
-        lenient().when(dao.findById(1L)).thenReturn(Optional.of(stored));
-        Trainer changes = trainer(1L, "Ann", " ");
+        lenient().when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.of(stored));
+        Trainer changes = trainer("Anna.Lee", "Ann", " ");
         changes.setSpecialization(new TrainingType("Pilates"));
 
         assertThrows(IllegalArgumentException.class, () -> service.update(changes));
@@ -154,45 +158,38 @@ class TrainerServiceImplTest {
         assertEquals("Anna", stored.getUser().getFirstName());
         assertEquals("Lee", stored.getUser().getLastName());
         assertSame(yoga, stored.getSpecialization());
-        verify(dao, never()).update(any());
     }
 
-    @Test
-    void should_throwIllegalArgument_when_selectByIdWithNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.selectById(null));
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_selectByUsernameWithBlank(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.selectByUsername(username));
         verifyNoInteractions(dao);
     }
 
     @Test
-    void should_returnTrainer_when_selectByIdOfExisting() {
-        Trainer existing = trainer(1L, "Anna", "Lee");
-        when(dao.findById(1L)).thenReturn(Optional.of(existing));
+    void should_returnTrainer_when_selectByUsernameOfExisting() {
+        Trainer existing = trainer("Anna.Lee", "Anna", "Lee");
+        when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.of(existing));
 
-        assertSame(existing, service.selectById(1L));
+        assertSame(existing, service.selectByUsername("Anna.Lee"));
     }
 
     @Test
-    void should_throwEntityNotFound_when_selectByIdOfMissing() {
-        when(dao.findById(1L)).thenReturn(Optional.empty());
+    void should_throwEntityNotFound_when_selectByUsernameOfMissing() {
+        when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.selectById(1L));
+        assertThrows(EntityNotFoundException.class, () -> service.selectByUsername("Anna.Lee"));
     }
 
-    @Test
-    void should_delegateToDao_when_selectAll() {
-        List<Trainer> all = List.of(trainer(1L, "Anna", "Lee"));
-        when(dao.findAll()).thenReturn(all);
-
-        assertSame(all, service.selectAll());
-    }
-
-    private static Trainer trainer(Long id, String firstName, String lastName) {
+    private static Trainer trainer(String username, String firstName, String lastName) {
         User user = new User();
+        user.setUsername(username);
         user.setFirstName(firstName);
         user.setLastName(lastName);
         Trainer trainer = new Trainer();
         trainer.setUser(user);
-        ReflectionTestUtils.setField(trainer, "id", id);
         return trainer;
     }
 }

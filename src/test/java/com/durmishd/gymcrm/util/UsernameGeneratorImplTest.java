@@ -1,17 +1,12 @@
 package com.durmishd.gymcrm.util;
 
-import com.durmishd.gymcrm.dao.TraineeDao;
-import com.durmishd.gymcrm.dao.TrainerDao;
-import com.durmishd.gymcrm.model.Trainee;
-import com.durmishd.gymcrm.model.Trainer;
-import com.durmishd.gymcrm.model.User;
+import com.durmishd.gymcrm.dao.UserDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,80 +16,55 @@ import static org.mockito.Mockito.when;
 class UsernameGeneratorImplTest {
 
     @Mock
-    private TraineeDao traineeDao;
-    @Mock
-    private TrainerDao trainerDao;
+    private UserDao userDao;
 
     private UsernameGeneratorImpl generator;
 
     @BeforeEach
     void setUp() {
         generator = new UsernameGeneratorImpl();
-        generator.setTraineeDao(traineeDao);
-        generator.setTrainerDao(trainerDao);
+        generator.setUserDao(userDao);
     }
 
     @Test
     void should_returnBase_when_baseIsFree() {
-        assertEquals("John.Smith", UsernameGeneratorImpl.generateUnique("John.Smith", Set.of("Anna.Lee")));
+        Set<String> taken = Set.of("Anna.Lee");
+
+        assertEquals("John.Smith", UsernameGeneratorImpl.generateUnique("John.Smith", u -> taken.contains(u)));
     }
 
     @Test
-    void should_returnBase_when_takenSetIsEmpty() {
-        assertEquals("John.Smith", UsernameGeneratorImpl.generateUnique("John.Smith", Set.of()));
+    void should_returnBase_when_nothingIsTaken() {
+        assertEquals("John.Smith", UsernameGeneratorImpl.generateUnique("John.Smith", u -> false));
     }
 
     @Test
     void should_appendSuffix1_when_onlyBaseIsTaken() {
-        assertEquals("John.Smith1", UsernameGeneratorImpl.generateUnique("John.Smith", Set.of("John.Smith")));
+        assertEquals("John.Smith1", UsernameGeneratorImpl.generateUnique("John.Smith", u -> u.equals("John.Smith")));
     }
 
     @Test
     void should_appendNextFreeSuffix_when_baseAndSuffix1AreTaken() {
-        String result = UsernameGeneratorImpl.generateUnique("John.Smith", Set.of("John.Smith", "John.Smith1"));
+        Set<String> taken = Set.of("John.Smith", "John.Smith1");
+
+        String result = UsernameGeneratorImpl.generateUnique("John.Smith", u -> taken.contains(u));
 
         assertEquals("John.Smith2", result);
     }
 
     @Test
-    void should_returnFirstName_dot_lastName_when_noUsersExist() {
-        when(traineeDao.findAll()).thenReturn(List.of());
-        when(trainerDao.findAll()).thenReturn(List.of());
+    void should_returnFirstName_dot_lastName_when_usernameIsFree() {
+        when(userDao.existsByUsername("John.Smith")).thenReturn(false);
 
         assertEquals("John.Smith", generator.generateUsername("John", "Smith"));
     }
 
     @Test
-    void should_treatTraineeAndTrainerUsernamesAsTaken_when_bothDaosContainMatches() {
-        when(traineeDao.findAll()).thenReturn(List.of(trainee("John.Smith")));
-        when(trainerDao.findAll()).thenReturn(List.of(trainer("John.Smith1")));
+    void should_appendNextFreeSuffix_when_userDaoReportsBaseAndSuffix1Taken() {
+        when(userDao.existsByUsername("John.Smith")).thenReturn(true);
+        when(userDao.existsByUsername("John.Smith1")).thenReturn(true);
+        when(userDao.existsByUsername("John.Smith2")).thenReturn(false);
 
         assertEquals("John.Smith2", generator.generateUsername("John", "Smith"));
-    }
-
-    @Test
-    void should_treatTrainerUsernameAsTaken_when_onlyTrainerHasBase() {
-        when(traineeDao.findAll()).thenReturn(List.of());
-        when(trainerDao.findAll()).thenReturn(List.of(trainer("John.Smith")));
-
-        assertEquals("John.Smith1", generator.generateUsername("John", "Smith"));
-    }
-
-    private static Trainee trainee(String username) {
-        Trainee trainee = new Trainee();
-        trainee.setUser(user(username));
-        return trainee;
-    }
-
-    private static Trainer trainer(String username) {
-        Trainer trainer = new Trainer();
-        trainer.setUser(user(username));
-        return trainer;
-    }
-
-    private static User user(String username) {
-        User user = new User();
-        user.setUsername(username);
-        return user;
     }
 }

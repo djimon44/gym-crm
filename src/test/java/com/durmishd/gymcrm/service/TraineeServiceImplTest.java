@@ -14,13 +14,10 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -98,20 +95,19 @@ class TraineeServiceImplTest {
 
     @Test
     void should_keepUsernameAndPassword_when_update() {
-        Trainee existing = trainee(1L, "John", "Smith");
-        existing.getUser().setUsername("John.Smith");
+        Trainee existing = trainee("John.Smith", "John", "Smith");
         existing.getUser().setPassword("oldPass123");
         existing.getUser().setActive(true);
-        when(dao.findById(1L)).thenReturn(Optional.of(existing));
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
 
-        Trainee changes = trainee(1L, "Johnny", "Smithson");
-        changes.getUser().setUsername("hacker");
+        Trainee changes = trainee("John.Smith", "Johnny", "Smithson");
         changes.getUser().setPassword("newPass");
         changes.setAddress("Batumi");
         changes.setDateOfBirth(LocalDate.of(2000, 1, 15));
 
         Trainee result = service.update(changes);
 
+        assertSame(existing, result);
         assertEquals("John.Smith", result.getUser().getUsername());
         assertEquals("oldPass123", result.getUser().getPassword());
         assertEquals("Johnny", result.getUser().getFirstName());
@@ -119,21 +115,20 @@ class TraineeServiceImplTest {
         assertEquals("Batumi", result.getAddress());
         assertEquals(LocalDate.of(2000, 1, 15), result.getDateOfBirth());
         assertTrue(result.getUser().isActive());
-        verify(dao).update(existing);
+        verify(dao, never()).create(any());
     }
 
     @Test
-    void should_throwEntityNotFound_when_updateWithMissingId() {
-        when(dao.findById(7L)).thenReturn(Optional.empty());
+    void should_throwEntityNotFound_when_updateWithMissingUsername() {
+        when(dao.findByUsername("Ghost.User")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.update(trainee(7L, "John", "Smith")));
-        verify(dao, never()).update(any());
+        assertThrows(EntityNotFoundException.class, () -> service.update(trainee("Ghost.User", "John", "Smith")));
     }
 
     @Test
-    void should_throwIllegalArgument_when_updateWithNullId() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(trainee(null, "John", "Smith")));
-        verify(dao, never()).update(any());
+    void should_throwIllegalArgument_when_updateWithNullUser() {
+        assertThrows(IllegalArgumentException.class, () -> service.update(new Trainee()));
+        verifyNoInteractions(dao);
     }
 
     @Test
@@ -144,11 +139,11 @@ class TraineeServiceImplTest {
 
     @Test
     void should_leaveStoredTraineeUnchanged_when_updateHasValidFirstNameAndBlankLastName() {
-        Trainee stored = trainee(1L, "John", "Smith");
+        Trainee stored = trainee("John.Smith", "John", "Smith");
         stored.setAddress("Tbilisi");
         // lenient: the lookup may or may not happen before validation; the stored object must stay intact either way
-        lenient().when(dao.findById(1L)).thenReturn(Optional.of(stored));
-        Trainee changes = trainee(1L, "Johnny", " ");
+        lenient().when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(stored));
+        Trainee changes = trainee("John.Smith", "Johnny", " ");
         changes.setAddress("Batumi");
 
         assertThrows(IllegalArgumentException.class, () -> service.update(changes));
@@ -156,27 +151,28 @@ class TraineeServiceImplTest {
         assertEquals("John", stored.getUser().getFirstName());
         assertEquals("Smith", stored.getUser().getLastName());
         assertEquals("Tbilisi", stored.getAddress());
-        verify(dao, never()).update(any());
     }
 
     @Test
-    void should_returnTrainee_when_selectByIdOfExisting() {
-        Trainee existing = trainee(1L, "John", "Smith");
-        when(dao.findById(1L)).thenReturn(Optional.of(existing));
+    void should_returnTrainee_when_selectByUsernameOfExisting() {
+        Trainee existing = trainee("John.Smith", "John", "Smith");
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
 
-        assertSame(existing, service.selectById(1L));
+        assertSame(existing, service.selectByUsername("John.Smith"));
     }
 
     @Test
-    void should_throwEntityNotFound_when_selectByIdOfMissing() {
-        when(dao.findById(1L)).thenReturn(Optional.empty());
+    void should_throwEntityNotFound_when_selectByUsernameOfMissing() {
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.selectById(1L));
+        assertThrows(EntityNotFoundException.class, () -> service.selectByUsername("John.Smith"));
     }
 
-    @Test
-    void should_throwIllegalArgument_when_selectByIdWithNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.selectById(null));
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_selectByUsernameWithBlank(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.selectByUsername(username));
         verifyNoInteractions(dao);
     }
 
@@ -187,35 +183,30 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void should_delegateToDao_when_selectAll() {
-        List<Trainee> all = List.of(trainee(1L, "John", "Smith"));
-        when(dao.findAll()).thenReturn(all);
+    void should_deleteLoadedTrainee_when_deleteExisting() {
+        Trainee existing = trainee("John.Smith", "John", "Smith");
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
 
-        assertSame(all, service.selectAll());
-    }
+        service.delete("John.Smith");
 
-    @Test
-    void should_deleteWithoutError_when_deleteExisting() {
-        when(dao.delete(1L)).thenReturn(Optional.of(trainee(1L, "John", "Smith")));
-
-        assertDoesNotThrow(() -> service.delete(1L));
-        verify(dao).delete(1L);
+        verify(dao).delete(existing);
     }
 
     @Test
     void should_throwEntityNotFound_when_deleteMissing() {
-        when(dao.delete(1L)).thenReturn(Optional.empty());
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.delete(1L));
+        assertThrows(EntityNotFoundException.class, () -> service.delete("John.Smith"));
+        verify(dao, never()).delete(any());
     }
 
-    private static Trainee trainee(Long id, String firstName, String lastName) {
+    private static Trainee trainee(String username, String firstName, String lastName) {
         User user = new User();
+        user.setUsername(username);
         user.setFirstName(firstName);
         user.setLastName(lastName);
         Trainee trainee = new Trainee();
         trainee.setUser(user);
-        ReflectionTestUtils.setField(trainee, "id", id);
         return trainee;
     }
 }

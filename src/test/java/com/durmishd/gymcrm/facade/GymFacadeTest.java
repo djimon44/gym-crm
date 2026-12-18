@@ -12,8 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -57,25 +55,17 @@ class GymFacadeTest {
 
     @Test
     void should_delegateToTraineeService_when_deleteTrainee() {
-        facade.deleteTrainee(1L);
+        facade.deleteTrainee("John.Smith");
 
-        verify(traineeService).delete(1L);
+        verify(traineeService).delete("John.Smith");
     }
 
     @Test
     void should_delegateToTraineeService_when_getTrainee() {
         Trainee trainee = new Trainee();
-        when(traineeService.selectById(1L)).thenReturn(trainee);
+        when(traineeService.selectByUsername("John.Smith")).thenReturn(trainee);
 
-        assertSame(trainee, facade.getTrainee(1L));
-    }
-
-    @Test
-    void should_delegateToTraineeService_when_getAllTrainees() {
-        List<Trainee> all = List.of(new Trainee());
-        when(traineeService.selectAll()).thenReturn(all);
-
-        assertSame(all, facade.getAllTrainees());
+        assertSame(trainee, facade.getTrainee("John.Smith"));
     }
 
     @Test
@@ -100,17 +90,9 @@ class GymFacadeTest {
     @Test
     void should_delegateToTrainerService_when_getTrainer() {
         Trainer trainer = new Trainer();
-        when(trainerService.selectById(2L)).thenReturn(trainer);
+        when(trainerService.selectByUsername("Anna.Lee")).thenReturn(trainer);
 
-        assertSame(trainer, facade.getTrainer(2L));
-    }
-
-    @Test
-    void should_delegateToTrainerService_when_getAllTrainers() {
-        List<Trainer> all = List.of(new Trainer());
-        when(trainerService.selectAll()).thenReturn(all);
-
-        assertSame(all, facade.getAllTrainers());
+        assertSame(trainer, facade.getTrainer("Anna.Lee"));
     }
 
     @Test
@@ -121,21 +103,5 @@ class GymFacadeTest {
 
         assertSame(created, facade.createTraining(input));
         verifyNoInteractions(traineeService, trainerService);
-    }
-
-    @Test
-    void should_delegateToTrainingService_when_getTraining() {
-        Training training = new Training();
-        when(trainingService.selectById(3L)).thenReturn(training);
-
-        assertSame(training, facade.getTraining(3L));
-    }
-
-    @Test
-    void should_delegateToTrainingService_when_getAllTrainings() {
-        List<Training> all = List.of(new Training());
-        when(trainingService.selectAll()).thenReturn(all);
-
-        assertSame(all, facade.getAllTrainings());
     }
 }

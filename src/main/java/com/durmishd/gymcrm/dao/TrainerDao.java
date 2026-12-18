@@ -8,9 +8,9 @@ import java.util.Optional;
 public interface TrainerDao {
     Trainer create(Trainer trainer);
 
-    Trainer update(Trainer trainer);
+    Optional<Trainer> findByUsername(String username);
 
-    Optional<Trainer> findById(Long id);
+    List<Trainer> findByUsernames(List<String> usernames);
 
-    List<Trainer> findAll();
+    List<Trainer> findNotAssignedToTrainee(String traineeUsername);
 }

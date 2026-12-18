@@ -3,14 +3,16 @@ package com.durmishd.gymcrm.service;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.dao.TrainingDao;
+import com.durmishd.gymcrm.dao.TrainingTypeDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
+import com.durmishd.gymcrm.model.Trainee;
+import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.Training;
+import com.durmishd.gymcrm.model.TrainingType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
@@ -20,6 +22,7 @@ public class TrainingServiceImpl implements TrainingService {
     private TrainingDao trainingDao;
     private TraineeDao traineeDao;
     private TrainerDao trainerDao;
+    private TrainingTypeDao trainingTypeDao;
 
     @Autowired
     public void setTrainingDao(TrainingDao trainingDao) {
@@ -36,41 +39,52 @@ public class TrainingServiceImpl implements TrainingService {
         this.trainerDao = trainerDao;
     }
 
+    @Autowired
+    public void setTrainingTypeDao(TrainingTypeDao trainingTypeDao) {
+        this.trainingTypeDao = trainingTypeDao;
+    }
+
     @Override
     public Training create(Training training) {
         validateTraining(training);
+
+        String traineeUsername = training.getTrainee().getUser().getUsername();
+        Trainee trainee = traineeDao.findByUsername(traineeUsername).orElseThrow(() -> {
+            log.warn("Trainee not found with username: {}", traineeUsername);
+            return new EntityNotFoundException("Trainee not found with username: " + traineeUsername);
+        });
+        String trainerUsername = training.getTrainer().getUser().getUsername();
+        Trainer trainer = trainerDao.findByUsername(trainerUsername).orElseThrow(() -> {
+            log.warn("Trainer not found with username: {}", trainerUsername);
+            return new EntityNotFoundException("Trainer not found with username: " + trainerUsername);
+        });
+        String typeName = training.getTrainingType().getName();
+        TrainingType trainingType = trainingTypeDao.findByName(typeName).orElseThrow(() -> {
+            log.warn("Training type not found with name: {}", typeName);
+            return new EntityNotFoundException("Training type not found with name: " + typeName);
+        });
+
+        training.setTrainee(trainee);
+        training.setTrainer(trainer);
+        training.setTrainingType(trainingType);
         Training createdTraining = trainingDao.create(training);
-        log.info("Created training with id: {}. ", createdTraining.getId());
+        log.info("Created training {} for trainee {} with trainer {}",
+                createdTraining.getTrainingName(), traineeUsername, trainerUsername);
         return createdTraining;
-    }
-
-    @Override
-    public Training selectById(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("Id must not be null");
-        }
-        Training result = trainingDao.findById(id).orElseThrow(() -> new EntityNotFoundException("Training not found with id: " + id));
-        log.debug("Training found with id: {}", id);
-        return result;
-    }
-
-    @Override
-    public List<Training> selectAll() {
-        List<Training> result = trainingDao.findAll();
-        log.debug("Found {} trainings", result.size());
-        return result;
     }
 
     private void validateTraining(Training training) {
         if (training == null) {
             throw new IllegalArgumentException("Training cannot be null");
         }
-        if (training.getTrainee() == null || training.getTrainee().getId() == null) {
-            throw new IllegalArgumentException("Trainee ID cannot be null");
+        if (training.getTrainee() == null || training.getTrainee().getUser() == null) {
+            throw new IllegalArgumentException("Trainee cannot be null");
         }
-        if (training.getTrainer() == null || training.getTrainer().getId() == null) {
-            throw new IllegalArgumentException("Trainer ID cannot be null");
+        requireText(training.getTrainee().getUser().getUsername(), "Trainee username");
+        if (training.getTrainer() == null || training.getTrainer().getUser() == null) {
+            throw new IllegalArgumentException("Trainer cannot be null");
         }
+        requireText(training.getTrainer().getUser().getUsername(), "Trainer username");
         requireText(training.getTrainingName(), "Training name");
 
         if (training.getTrainingType() == null) {
@@ -82,15 +96,6 @@ public class TrainingServiceImpl implements TrainingService {
         }
         if (training.getDurationMinutes() == null || training.getDurationMinutes() <= 0) {
             throw new IllegalArgumentException("Duration is invalid");
-        }
-
-        Long traineeId = training.getTrainee().getId();
-        if (traineeDao.findById(traineeId).isEmpty()) {
-            throw new EntityNotFoundException("Trainee not found with id: " + traineeId);
-        }
-        Long trainerId = training.getTrainer().getId();
-        if (trainerDao.findById(trainerId).isEmpty()) {
-            throw new EntityNotFoundException("Trainer not found with id: " + trainerId);
         }
     }
 }
