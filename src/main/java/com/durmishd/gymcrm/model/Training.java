@@ -1,44 +1,58 @@
 package com.durmishd.gymcrm.model;
 
-import java.time.Duration;
+import jakarta.persistence.*;
+
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "training")
 public class Training {
-    private Long traineeId;
-    private Long trainerId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "trainee_id", nullable = false)
+    private Trainee trainee;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "trainer_id", nullable = false)
+    private Trainer trainer;
+
+    @Column(name = "training_name", nullable = false)
     private String trainingName;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "training_type_id", nullable = false)
     private TrainingType trainingType;
+
+    @Column(name = "training_date", nullable = false)
     private LocalDate trainingDate;
-    private Duration duration;
-    private Long trainingId;
+
+    @Column(name = "training_duration_minutes", nullable = false)
+    private Integer durationMinutes;
 
     public Training() {
     }
 
-    public Training(Long traineeId, Long trainerId, String trainingName, TrainingType trainingType, LocalDate trainingDate, Duration duration, Long trainingId) {
-        this.traineeId = traineeId;
-        this.trainerId = trainerId;
-        this.trainingName = trainingName;
-        this.trainingType = trainingType;
-        this.trainingDate = trainingDate;
-        this.duration = duration;
-        this.trainingId = trainingId;
+    public Long getId() {
+        return id;
     }
 
-    public Long getTraineeId() {
-        return traineeId;
+    public Trainee getTrainee() {
+        return trainee;
     }
 
-    public void setTraineeId(Long traineeId) {
-        this.traineeId = traineeId;
+    public void setTrainee(Trainee trainee) {
+        this.trainee = trainee;
     }
 
-    public Long getTrainerId() {
-        return trainerId;
+    public Trainer getTrainer() {
+        return trainer;
     }
 
-    public void setTrainerId(Long trainerId) {
-        this.trainerId = trainerId;
+    public void setTrainer(Trainer trainer) {
+        this.trainer = trainer;
     }
 
     public String getTrainingName() {
@@ -65,32 +79,21 @@ public class Training {
         this.trainingDate = trainingDate;
     }
 
-    public Duration getDuration() {
-        return duration;
+    public Integer getDurationMinutes() {
+        return durationMinutes;
     }
 
-    public void setDuration(Duration duration) {
-        this.duration = duration;
-    }
-
-    public Long getTrainingId() {
-        return trainingId;
-    }
-
-    public void setTrainingId(Long trainingId) {
-        this.trainingId = trainingId;
+    public void setDurationMinutes(Integer durationMinutes) {
+        this.durationMinutes = durationMinutes;
     }
 
     @Override
     public String toString() {
         return "Training{" +
-                "traineeId=" + traineeId +
-                ", trainerId=" + trainerId +
+                "id=" + id +
                 ", trainingName='" + trainingName + '\'' +
-                ", trainingType=" + trainingType +
                 ", trainingDate=" + trainingDate +
-                ", duration=" + duration +
-                ", trainingId=" + trainingId +
+                ", durationMinutes=" + durationMinutes +
                 '}';
     }
 }

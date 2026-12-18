@@ -4,6 +4,7 @@ import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.TrainingType;
+import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,9 +61,9 @@ class TrainerServiceImplTest {
         Trainer result = service.create(trainer);
 
         assertSame(trainer, result);
-        assertEquals("Anna.Lee1", result.getUsername());
-        assertEquals("Pa55w0rd!x", result.getPassword());
-        assertTrue(result.isActive());
+        assertEquals("Anna.Lee1", result.getUser().getUsername());
+        assertEquals("Pa55w0rd!x", result.getUser().getPassword());
+        assertTrue(result.getUser().isActive());
         verify(dao).create(trainer);
     }
 
@@ -96,23 +98,23 @@ class TrainerServiceImplTest {
     @Test
     void should_keepUsernameAndPassword_when_update() {
         Trainer existing = trainer(1L, "Anna", "Lee");
-        existing.setUsername("Anna.Lee");
-        existing.setPassword("oldPass123");
+        existing.getUser().setUsername("Anna.Lee");
+        existing.getUser().setPassword("oldPass123");
         existing.setSpecialization(new TrainingType("Yoga"));
         when(dao.findById(1L)).thenReturn(Optional.of(existing));
 
         Trainer changes = trainer(1L, "Ann", "Leigh");
-        changes.setUsername("hacker");
-        changes.setPassword("newPass");
+        changes.getUser().setUsername("hacker");
+        changes.getUser().setPassword("newPass");
         TrainingType pilates = new TrainingType("Pilates");
         changes.setSpecialization(pilates);
 
         Trainer result = service.update(changes);
 
-        assertEquals("Anna.Lee", result.getUsername());
-        assertEquals("oldPass123", result.getPassword());
-        assertEquals("Ann", result.getFirstName());
-        assertEquals("Leigh", result.getLastName());
+        assertEquals("Anna.Lee", result.getUser().getUsername());
+        assertEquals("oldPass123", result.getUser().getPassword());
+        assertEquals("Ann", result.getUser().getFirstName());
+        assertEquals("Leigh", result.getUser().getLastName());
         assertSame(pilates, result.getSpecialization());
         verify(dao).update(existing);
     }
@@ -149,8 +151,8 @@ class TrainerServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.update(changes));
 
-        assertEquals("Anna", stored.getFirstName());
-        assertEquals("Lee", stored.getLastName());
+        assertEquals("Anna", stored.getUser().getFirstName());
+        assertEquals("Lee", stored.getUser().getLastName());
         assertSame(yoga, stored.getSpecialization());
         verify(dao, never()).update(any());
     }
@@ -185,10 +187,12 @@ class TrainerServiceImplTest {
     }
 
     private static Trainer trainer(Long id, String firstName, String lastName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         Trainer trainer = new Trainer();
-        trainer.setUserId(id);
-        trainer.setFirstName(firstName);
-        trainer.setLastName(lastName);
+        trainer.setUser(user);
+        ReflectionTestUtils.setField(trainer, "id", id);
         return trainer;
     }
 }

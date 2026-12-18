@@ -4,6 +4,7 @@ import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.model.Trainee;
 import com.durmishd.gymcrm.model.Trainer;
+import com.durmishd.gymcrm.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -81,13 +82,19 @@ class UsernameGeneratorImplTest {
 
     private static Trainee trainee(String username) {
         Trainee trainee = new Trainee();
-        trainee.setUsername(username);
+        trainee.setUser(user(username));
         return trainee;
     }
 
     private static Trainer trainer(String username) {
         Trainer trainer = new Trainer();
-        trainer.setUsername(username);
+        trainer.setUser(user(username));
         return trainer;
+    }
+
+    private static User user(String username) {
+        User user = new User();
+        user.setUsername(username);
+        return user;
     }
 }

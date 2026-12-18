@@ -3,6 +3,7 @@ package com.durmishd.gymcrm.service;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainee;
+import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
 import org.slf4j.Logger;
@@ -43,32 +44,36 @@ public class TraineeServiceImpl implements TraineeService {
         if (trainee == null) {
             throw new IllegalArgumentException("Trainee must not be null");
         }
-        String firstName = requireText(trainee.getFirstName(), "First name");
-        String lastName = requireText(trainee.getLastName(), "Last name");
+        User user = trainee.getUser();
+        if (user == null) {
+            throw new IllegalArgumentException("Trainee user must not be null");
+        }
+        String firstName = requireText(user.getFirstName(), "First name");
+        String lastName = requireText(user.getLastName(), "Last name");
 
-        trainee.setPassword(passwordGenerator.generatePassword());
-        trainee.setUsername(usernameGenerator.generateUsername(firstName, lastName));
-        trainee.setActive(true);
+        user.setPassword(passwordGenerator.generatePassword());
+        user.setUsername(usernameGenerator.generateUsername(firstName, lastName));
+        user.setActive(true);
         Trainee createdTrainee = dao.create(trainee);
-        log.info("Created trainee with username: {}", trainee.getUsername());
+        log.info("Created trainee with username: {}", user.getUsername());
         return createdTrainee;
     }
 
     @Override
     public Trainee update(Trainee trainee) {
-        if (trainee == null || trainee.getUserId() == null) {
-            throw new IllegalArgumentException("Trainee and its userId must not be null");
+        if (trainee == null || trainee.getId() == null) {
+            throw new IllegalArgumentException("Trainee and its id must not be null");
         }
-        String firstName = requireText(trainee.getFirstName(), "First name");
-        String lastName = requireText(trainee.getLastName(), "Last name");
+        String firstName = requireText(trainee.getUser().getFirstName(), "First name");
+        String lastName = requireText(trainee.getUser().getLastName(), "Last name");
 
-        Trainee existing = selectById(trainee.getUserId());
-        existing.setFirstName(firstName);
-        existing.setLastName(lastName);
+        Trainee existing = selectById(trainee.getId());
+        existing.getUser().setFirstName(firstName);
+        existing.getUser().setLastName(lastName);
         existing.setDateOfBirth(trainee.getDateOfBirth());
         existing.setAddress(trainee.getAddress());
         dao.update(existing);
-        log.info("Updated trainee with id: {}", existing.getUserId());
+        log.info("Updated trainee with id: {}", existing.getId());
         return existing;
     }
 

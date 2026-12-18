@@ -1,13 +1,50 @@
 package com.durmishd.gymcrm.model;
 
-import java.time.LocalDate;
+import jakarta.persistence.*;
 
-public class Trainee extends User {
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "trainee")
+public class Trainee {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
+
+    @Column(name = "address")
     private String address;
-    private Long userId;
+
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
+
+    @ManyToMany
+    @JoinTable(name = "trainee_trainer", joinColumns = @JoinColumn(name = "trainee_id"), inverseJoinColumns = @JoinColumn(name = "trainer_id"))
+    private Set<Trainer> trainers = new HashSet<>();
+
+    @OneToMany(mappedBy = "trainee", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<Training> trainings = new ArrayList<>();
 
     public Trainee() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public LocalDate getDateOfBirth() {
@@ -26,20 +63,21 @@ public class Trainee extends User {
         this.address = address;
     }
 
-    public Long getUserId() {
-        return userId;
+    public Set<Trainer> getTrainers() {
+        return trainers;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public List<Training> getTrainings() {
+        return trainings;
     }
 
     @Override
     public String toString() {
         return "Trainee{" +
-                "dateOfBirth=" + dateOfBirth +
+                "id=" + id +
+                ", dateOfBirth=" + dateOfBirth +
                 ", address='" + address + '\'' +
-                ", userId=" + userId +
-                "} " + super.toString();
+                ", user=" + user +
+                '}';
     }
 }

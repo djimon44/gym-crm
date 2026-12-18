@@ -1,9 +1,5 @@
 package com.durmishd.gymcrm.config;
 
-import com.durmishd.gymcrm.model.Trainee;
-import com.durmishd.gymcrm.model.Trainer;
-import com.durmishd.gymcrm.model.Training;
-import com.durmishd.gymcrm.storage.StorageNames;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
@@ -18,33 +14,19 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Application configuration class.
- * For Maps of Trainers, Trainees and Trainings, we use ConcurrentHashMap to ensure thread safety in a multi-threaded environment.
+ * Sets up a HikariCP DataSource for PostgreSQL, runs the Flyway migrations from db/migration,
+ * then builds a Hibernate JPA EntityManagerFactory for the entities in the model package
+ * (hbm2ddl defaults to validate, so the schema is owned by Flyway) and a JpaTransactionManager
+ * for @Transactional.
  */
 @Configuration
 @ComponentScan(basePackages = "com.durmishd.gymcrm")
 @PropertySource("classpath:application.properties")
 @EnableTransactionManagement
 public class AppConfig {
-
-    @Bean(StorageNames.TRAINERS)
-    public Map<Long, Trainer> trainersStorage() {
-        return new ConcurrentHashMap<>();
-    }
-
-    @Bean(StorageNames.TRAINEES)
-    public Map<Long, Trainee> traineesStorage() {
-        return new ConcurrentHashMap<>();
-    }
-
-    @Bean(StorageNames.TRAININGS)
-    public Map<Long, Training> trainingsStorage() {
-        return new ConcurrentHashMap<>();
-    }
 
     @Bean
     public static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {

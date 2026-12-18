@@ -1,10 +1,41 @@
 package com.durmishd.gymcrm.model;
 
-public class Trainer extends User {
+import jakarta.persistence.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "trainer")
+public class Trainer {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "specialization_id")
     private TrainingType specialization;
-    private Long userId;
+
+    @ManyToMany(mappedBy = "trainers")
+    private Set<Trainee> trainees = new HashSet<>();
 
     public Trainer() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public TrainingType getSpecialization() {
@@ -15,19 +46,15 @@ public class Trainer extends User {
         this.specialization = specialization;
     }
 
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public Set<Trainee> getTrainees() {
+        return trainees;
     }
 
     @Override
     public String toString() {
         return "Trainer{" +
-                "userId=" + userId +
-                ", specialization=" + specialization +
-                "} " + super.toString();
+                "id=" + id +
+                ", user=" + user +
+                '}';
     }
 }

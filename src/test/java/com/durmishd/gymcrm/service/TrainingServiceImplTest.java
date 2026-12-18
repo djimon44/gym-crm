@@ -15,8 +15,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -70,12 +70,12 @@ class TrainingServiceImplTest {
 
     @Test
     void should_throwIllegalArgument_when_traineeIdIsNull() {
-        assertInvalid(t -> t.setTraineeId(null));
+        assertInvalid(t -> t.setTrainee(new Trainee()));
     }
 
     @Test
     void should_throwIllegalArgument_when_trainerIdIsNull() {
-        assertInvalid(t -> t.setTrainerId(null));
+        assertInvalid(t -> t.setTrainer(new Trainer()));
     }
 
     @Test
@@ -100,13 +100,13 @@ class TrainingServiceImplTest {
 
     @Test
     void should_throwIllegalArgument_when_durationIsNull() {
-        assertInvalid(t -> t.setDuration(null));
+        assertInvalid(t -> t.setDurationMinutes(null));
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {0, -30})
-    void should_throwIllegalArgument_when_durationIsZeroOrNegative(long minutes) {
-        assertInvalid(t -> t.setDuration(Duration.ofMinutes(minutes)));
+    @ValueSource(ints = {0, -30})
+    void should_throwIllegalArgument_when_durationIsZeroOrNegative(int minutes) {
+        assertInvalid(t -> t.setDurationMinutes(minutes));
     }
 
     @Test
@@ -162,7 +162,18 @@ class TrainingServiceImplTest {
     }
 
     private static Training validTraining() {
-        return new Training(1L, 2L, "Morning Yoga", new TrainingType("Yoga"),
-                LocalDate.of(2026, 12, 1), Duration.ofMinutes(60), null);
+        Trainee trainee = new Trainee();
+        ReflectionTestUtils.setField(trainee, "id", 1L);
+        Trainer trainer = new Trainer();
+        ReflectionTestUtils.setField(trainer, "id", 2L);
+
+        Training training = new Training();
+        training.setTrainee(trainee);
+        training.setTrainer(trainer);
+        training.setTrainingName("Morning Yoga");
+        training.setTrainingType(new TrainingType("Yoga"));
+        training.setTrainingDate(LocalDate.of(2026, 12, 1));
+        training.setDurationMinutes(60);
+        return training;
     }
 }

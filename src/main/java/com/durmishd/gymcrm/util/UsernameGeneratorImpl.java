@@ -34,7 +34,9 @@ public class UsernameGeneratorImpl implements UsernameGenerator {
     }
 
     private Set<String> collectTakenUsernames() {
-        return Stream.concat(traineeDao.findAll().stream(), trainerDao.findAll().stream())
+        return Stream.concat(
+                        traineeDao.findAll().stream().map(Trainee::getUser),
+                        trainerDao.findAll().stream().map(Trainer::getUser))
                 .map(User::getUsername)
                 .collect(Collectors.toSet());
     }

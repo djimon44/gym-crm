@@ -1,6 +1,17 @@
 package com.durmishd.gymcrm.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Immutable;
+
+@Entity
+@Table(name = "training_type")
+@Immutable
 public class TrainingType {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "training_type_name", nullable = false, unique = true)
     private String name;
 
     public TrainingType() {}
@@ -13,8 +24,8 @@ public class TrainingType {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public Long getId() {
+        return id;
     }
 
     @Override

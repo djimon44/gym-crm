@@ -3,6 +3,7 @@ package com.durmishd.gymcrm.service;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainee;
+import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -60,9 +62,9 @@ class TraineeServiceImplTest {
         Trainee result = service.create(trainee);
 
         assertSame(trainee, result);
-        assertEquals("John.Smith2", result.getUsername());
-        assertEquals("Pa55w0rd!x", result.getPassword());
-        assertTrue(result.isActive());
+        assertEquals("John.Smith2", result.getUser().getUsername());
+        assertEquals("Pa55w0rd!x", result.getUser().getPassword());
+        assertTrue(result.getUser().isActive());
         verify(dao).create(trainee);
     }
 
@@ -97,26 +99,26 @@ class TraineeServiceImplTest {
     @Test
     void should_keepUsernameAndPassword_when_update() {
         Trainee existing = trainee(1L, "John", "Smith");
-        existing.setUsername("John.Smith");
-        existing.setPassword("oldPass123");
-        existing.setActive(true);
+        existing.getUser().setUsername("John.Smith");
+        existing.getUser().setPassword("oldPass123");
+        existing.getUser().setActive(true);
         when(dao.findById(1L)).thenReturn(Optional.of(existing));
 
         Trainee changes = trainee(1L, "Johnny", "Smithson");
-        changes.setUsername("hacker");
-        changes.setPassword("newPass");
+        changes.getUser().setUsername("hacker");
+        changes.getUser().setPassword("newPass");
         changes.setAddress("Batumi");
         changes.setDateOfBirth(LocalDate.of(2000, 1, 15));
 
         Trainee result = service.update(changes);
 
-        assertEquals("John.Smith", result.getUsername());
-        assertEquals("oldPass123", result.getPassword());
-        assertEquals("Johnny", result.getFirstName());
-        assertEquals("Smithson", result.getLastName());
+        assertEquals("John.Smith", result.getUser().getUsername());
+        assertEquals("oldPass123", result.getUser().getPassword());
+        assertEquals("Johnny", result.getUser().getFirstName());
+        assertEquals("Smithson", result.getUser().getLastName());
         assertEquals("Batumi", result.getAddress());
         assertEquals(LocalDate.of(2000, 1, 15), result.getDateOfBirth());
-        assertTrue(result.isActive());
+        assertTrue(result.getUser().isActive());
         verify(dao).update(existing);
     }
 
@@ -151,8 +153,8 @@ class TraineeServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.update(changes));
 
-        assertEquals("John", stored.getFirstName());
-        assertEquals("Smith", stored.getLastName());
+        assertEquals("John", stored.getUser().getFirstName());
+        assertEquals("Smith", stored.getUser().getLastName());
         assertEquals("Tbilisi", stored.getAddress());
         verify(dao, never()).update(any());
     }
@@ -208,10 +210,12 @@ class TraineeServiceImplTest {
     }
 
     private static Trainee trainee(Long id, String firstName, String lastName) {
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         Trainee trainee = new Trainee();
-        trainee.setUserId(id);
-        trainee.setFirstName(firstName);
-        trainee.setLastName(lastName);
+        trainee.setUser(user);
+        ReflectionTestUtils.setField(trainee, "id", id);
         return trainee;
     }
 }

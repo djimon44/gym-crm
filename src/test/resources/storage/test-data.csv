@@ -1,7 +1,0 @@
-# TRAINER;id;firstName;lastName;username;password;active;specialization
-# TRAINEE;id;firstName;lastName;username;password;active;birthDate;address
-# TRAINING;id;traineeId;trainerId;trainingName;trainingType;trainingDate;duration
-TRAINEE;1;John;Smith;John.Smith;aB3dE5gH7j;true;1995-03-14;Tbilisi
-TRAINEE;3;Mary;Jones;Mary.Jones;Zx9vB2nM4p;false;1990-07-22;Batumi
-TRAINER;2;Anna;Lee;Anna.Lee;Qw3rTy5uI8;true;Yoga
-TRAINING;7;1;2;Morning Yoga;Yoga;2026-12-01;60

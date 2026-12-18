@@ -40,7 +40,7 @@ public class TrainingServiceImpl implements TrainingService {
     public Training create(Training training) {
         validateTraining(training);
         Training createdTraining = trainingDao.create(training);
-        log.info("Created training with id: {}. ", createdTraining.getTrainingId());
+        log.info("Created training with id: {}. ", createdTraining.getId());
         return createdTraining;
     }
 
@@ -65,10 +65,10 @@ public class TrainingServiceImpl implements TrainingService {
         if (training == null) {
             throw new IllegalArgumentException("Training cannot be null");
         }
-        if (training.getTraineeId() == null) {
+        if (training.getTrainee() == null || training.getTrainee().getId() == null) {
             throw new IllegalArgumentException("Trainee ID cannot be null");
         }
-        if (training.getTrainerId() == null) {
+        if (training.getTrainer() == null || training.getTrainer().getId() == null) {
             throw new IllegalArgumentException("Trainer ID cannot be null");
         }
         requireText(training.getTrainingName(), "Training name");
@@ -80,15 +80,17 @@ public class TrainingServiceImpl implements TrainingService {
         if (training.getTrainingDate() == null) {
             throw new IllegalArgumentException("Training date cannot be null");
         }
-        if (training.getDuration() == null || training.getDuration().isNegative() || training.getDuration().isZero()) {
+        if (training.getDurationMinutes() == null || training.getDurationMinutes() <= 0) {
             throw new IllegalArgumentException("Duration is invalid");
         }
 
-        if (traineeDao.findById(training.getTraineeId()).isEmpty()) {
-            throw new EntityNotFoundException("Trainee not found with id: " + training.getTraineeId());
+        Long traineeId = training.getTrainee().getId();
+        if (traineeDao.findById(traineeId).isEmpty()) {
+            throw new EntityNotFoundException("Trainee not found with id: " + traineeId);
         }
-        if (trainerDao.findById(training.getTrainerId()).isEmpty()) {
-            throw new EntityNotFoundException("Trainer not found with id: " + training.getTrainerId());
+        Long trainerId = training.getTrainer().getId();
+        if (trainerDao.findById(trainerId).isEmpty()) {
+            throw new EntityNotFoundException("Trainer not found with id: " + trainerId);
         }
     }
 }

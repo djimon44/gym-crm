@@ -3,6 +3,7 @@ package com.durmishd.gymcrm.service;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainer;
+import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
 import org.slf4j.Logger;
@@ -42,31 +43,35 @@ public class TrainerServiceImpl implements TrainerService {
         if (trainer == null) {
             throw new IllegalArgumentException("Trainer must not be null");
         }
-        String firstName = requireText(trainer.getFirstName(), "First name");
-        String lastName = requireText(trainer.getLastName(), "Last name");
+        User user = trainer.getUser();
+        if (user == null) {
+            throw new IllegalArgumentException("Trainer user must not be null");
+        }
+        String firstName = requireText(user.getFirstName(), "First name");
+        String lastName = requireText(user.getLastName(), "Last name");
 
-        trainer.setPassword(passwordGenerator.generatePassword());
-        trainer.setUsername(usernameGenerator.generateUsername(firstName, lastName));
-        trainer.setActive(true);
+        user.setPassword(passwordGenerator.generatePassword());
+        user.setUsername(usernameGenerator.generateUsername(firstName, lastName));
+        user.setActive(true);
         Trainer createdTrainer = trainerDao.create(trainer);
-        log.info("Created trainer with username: {}", trainer.getUsername());
+        log.info("Created trainer with username: {}", user.getUsername());
         return createdTrainer;
     }
 
     @Override
     public Trainer update(Trainer trainer) {
-        if (trainer == null || trainer.getUserId() == null) {
-            throw new IllegalArgumentException("Trainer and its userId must not be null");
+        if (trainer == null || trainer.getId() == null) {
+            throw new IllegalArgumentException("Trainer and its id must not be null");
         }
-        String firstName = requireText(trainer.getFirstName(), "First name");
-        String lastName = requireText(trainer.getLastName(), "Last name");
+        String firstName = requireText(trainer.getUser().getFirstName(), "First name");
+        String lastName = requireText(trainer.getUser().getLastName(), "Last name");
 
-        Trainer existing = selectById(trainer.getUserId());
-        existing.setFirstName(firstName);
-        existing.setLastName(lastName);
+        Trainer existing = selectById(trainer.getId());
+        existing.getUser().setFirstName(firstName);
+        existing.getUser().setLastName(lastName);
         existing.setSpecialization(trainer.getSpecialization());
         trainerDao.update(existing);
-        log.info("Updated trainer with id: {}", existing.getUserId());
+        log.info("Updated trainer with id: {}", existing.getId());
         return existing;
     }
 
