@@ -1,5 +1,7 @@
 package com.durmishd.gymcrm.service;
 
+import com.durmishd.gymcrm.criteria.TraineeTrainingCriteria;
+import com.durmishd.gymcrm.criteria.TrainerTrainingCriteria;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.dao.TrainingDao;
@@ -20,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -140,6 +143,64 @@ class TrainingServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> service.create("John.Smith", training));
         verify(trainingDao, never()).create(any());
+    }
+
+    @Test
+    void should_passUsernameAndCriteriaUnchanged_when_findTraineeTrainings() {
+        TraineeTrainingCriteria criteria = new TraineeTrainingCriteria(
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), "Anna", "Yoga");
+        List<Training> found = List.of(training);
+        when(trainingDao.findTraineeTrainings("John.Smith", criteria)).thenReturn(found);
+
+        assertSame(found, service.findTraineeTrainings("John.Smith", criteria));
+        verify(trainingDao).findTraineeTrainings("John.Smith", criteria);
+    }
+
+    @Test
+    void should_useAllNullCriteria_when_findTraineeTrainingsWithNullCriteria() {
+        TraineeTrainingCriteria empty = new TraineeTrainingCriteria(null, null, null, null);
+        when(trainingDao.findTraineeTrainings("John.Smith", empty)).thenReturn(List.of());
+
+        service.findTraineeTrainings("John.Smith", null);
+
+        verify(trainingDao).findTraineeTrainings("John.Smith", empty);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_findTraineeTrainingsWithBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.findTraineeTrainings(username, null));
+        verifyNoInteractions(trainingDao);
+    }
+
+    @Test
+    void should_passUsernameAndCriteriaUnchanged_when_findTrainerTrainings() {
+        TrainerTrainingCriteria criteria = new TrainerTrainingCriteria(
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), "John", "Yoga");
+        List<Training> found = List.of(training);
+        when(trainingDao.findTrainerTrainings("Anna.Lee", criteria)).thenReturn(found);
+
+        assertSame(found, service.findTrainerTrainings("Anna.Lee", criteria));
+        verify(trainingDao).findTrainerTrainings("Anna.Lee", criteria);
+    }
+
+    @Test
+    void should_useAllNullCriteria_when_findTrainerTrainingsWithNullCriteria() {
+        TrainerTrainingCriteria empty = new TrainerTrainingCriteria(null, null, null, null);
+        when(trainingDao.findTrainerTrainings("Anna.Lee", empty)).thenReturn(List.of());
+
+        service.findTrainerTrainings("Anna.Lee", null);
+
+        verify(trainingDao).findTrainerTrainings("Anna.Lee", empty);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_findTrainerTrainingsWithBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.findTrainerTrainings(username, null));
+        verifyNoInteractions(trainingDao);
     }
 
     private void assertInvalid(Consumer<Training> breakIt) {

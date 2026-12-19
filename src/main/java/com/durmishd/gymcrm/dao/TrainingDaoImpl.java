@@ -32,16 +32,17 @@ public class TrainingDaoImpl implements TrainingDao {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public List<Training> findTraineeTrainings(String traineeUsername, TraineeTrainingCriteria criteria) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Training> cq = cb.createQuery(Training.class);
         Root<Training> root = cq.from(Training.class);
 
-        Join<Training, Trainee> traineeJoin = root.join("trainee");
-        Join<Trainee, User> traineeUserJoin = traineeJoin.join("user");
-        Join<Training, Trainer> trainerJoin = root.join("trainer");
-        Join<Trainer, User> trainerUserJoin = trainerJoin.join("user");
-        Join<Training, TrainingType> type = root.join("trainingType");
+        Join<Training, Trainee> traineeJoin = (Join<Training, Trainee>) root.<Training, Trainee>fetch("trainee");
+        Join<Trainee, User> traineeUserJoin = (Join<Trainee, User>) traineeJoin.<Trainee, User>fetch("user");
+        Join<Training, Trainer> trainerJoin = (Join<Training, Trainer>) root.<Training, Trainer>fetch("trainer");
+        Join<Trainer, User> trainerUserJoin = (Join<Trainer, User>) trainerJoin.<Trainer, User>fetch("user");
+        Join<Training, TrainingType> type = (Join<Training, TrainingType>) root.<Training, TrainingType>fetch("trainingType");
 
         log.debug("Finding trainee's trainings: {}", traineeUsername);
         log.debug("Applying criteria: {}", criteria);
@@ -70,16 +71,17 @@ public class TrainingDaoImpl implements TrainingDao {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public List<Training> findTrainerTrainings(String trainerUsername, TrainerTrainingCriteria criteria) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Training> cq = cb.createQuery(Training.class);
         Root<Training> root = cq.from(Training.class);
 
-        Join<Training, Trainer> trainerJoin = root.join("trainer");
-        Join<Trainer, User> trainerUserJoin = trainerJoin.join("user");
-        Join<Training, Trainee> traineeJoin = root.join("trainee");
-        Join<Trainee, User> traineeUserJoin = traineeJoin.join("user");
-        Join<Training, TrainingType> type = root.join("trainingType");
+        Join<Training, Trainer> trainerJoin = (Join<Training, Trainer>) root.<Training, Trainer>fetch("trainer");
+        Join<Trainer, User> trainerUserJoin = (Join<Trainer, User>) trainerJoin.<Trainer, User>fetch("user");
+        Join<Training, Trainee> traineeJoin = (Join<Training, Trainee>) root.<Training, Trainee>fetch("trainee");
+        Join<Trainee, User> traineeUserJoin = (Join<Trainee, User>) traineeJoin.<Trainee, User>fetch("user");
+        Join<Training, TrainingType> type = (Join<Training, TrainingType>) root.<Training, TrainingType>fetch("trainingType");
 
         log.debug("Finding trainer's trainings: {}", trainerUsername);
         log.debug("Applying criteria: {}", criteria);

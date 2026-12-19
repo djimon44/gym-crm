@@ -1,5 +1,7 @@
 package com.durmishd.gymcrm.service;
 
+import com.durmishd.gymcrm.criteria.TraineeTrainingCriteria;
+import com.durmishd.gymcrm.criteria.TrainerTrainingCriteria;
 import com.durmishd.gymcrm.dao.TraineeDao;
 import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.dao.TrainingDao;
@@ -14,6 +16,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
@@ -74,6 +78,28 @@ public class TrainingServiceImpl implements TrainingService {
         log.info("Created training {} for trainee {} with trainer {}",
                 createdTraining.getTrainingName(), traineeUsername, trainerUsername);
         return createdTraining;
+    }
+
+    @Override
+    public List<Training> findTraineeTrainings(String traineeUsername, TraineeTrainingCriteria criteria) {
+        requireText(traineeUsername, "Trainee username");
+        TraineeTrainingCriteria effective = criteria != null
+                ? criteria
+                : new TraineeTrainingCriteria(null, null, null, null);
+        List<Training> result = trainingDao.findTraineeTrainings(traineeUsername, effective);
+        log.debug("Found {} trainings for trainee {}", result.size(), traineeUsername);
+        return result;
+    }
+
+    @Override
+    public List<Training> findTrainerTrainings(String trainerUsername, TrainerTrainingCriteria criteria) {
+        requireText(trainerUsername, "Trainer username");
+        TrainerTrainingCriteria effective = criteria != null
+                ? criteria
+                : new TrainerTrainingCriteria(null, null, null, null);
+        List<Training> result = trainingDao.findTrainerTrainings(trainerUsername, effective);
+        log.debug("Found {} trainings for trainer {}", result.size(), trainerUsername);
+        return result;
     }
 
     private void validateTraining(Training training) {
