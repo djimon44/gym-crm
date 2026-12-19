@@ -1,8 +1,10 @@
 package com.durmishd.gymcrm.service;
 
 import com.durmishd.gymcrm.dao.TraineeDao;
+import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainee;
+import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
@@ -12,6 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
@@ -20,12 +27,18 @@ public class TraineeServiceImpl implements TraineeService {
     private static final Logger log = LoggerFactory.getLogger(TraineeServiceImpl.class);
 
     private TraineeDao dao;
+    private TrainerDao trainerDao;
     private PasswordGenerator passwordGenerator;
     private UsernameGenerator usernameGenerator;
 
     @Autowired
     public void setTraineeDao(TraineeDao dao) {
         this.dao = dao;
+    }
+
+    @Autowired
+    public void setTrainerDao(TrainerDao trainerDao) {
+        this.trainerDao = trainerDao;
     }
 
     @Autowired
@@ -95,5 +108,36 @@ public class TraineeServiceImpl implements TraineeService {
         Trainee trainee = selectByUsername(username);
         dao.delete(trainee);
         log.info("Deleted trainee with username: {}", username);
+    }
+
+    @Override
+    @Transactional
+    public Set<Trainer> updateTrainers(String traineeUsername, List<String> trainerUsernames) {
+        requireText(traineeUsername, "Trainee username");
+        if (trainerUsernames == null) {
+            throw new IllegalArgumentException("Trainer usernames must not be null");
+        }
+        trainerUsernames.forEach(username -> requireText(username, "Trainer username"));
+        List<String> distinctUsernames = trainerUsernames.stream().distinct().toList();
+
+        Trainee trainee = selectByUsername(traineeUsername);
+        List<Trainer> found = distinctUsernames.isEmpty() ? List.of() : trainerDao.findByUsernames(distinctUsernames);
+        Set<String> foundUsernames = found.stream()
+                .map(trainer -> trainer.getUser().getUsername())
+                .collect(Collectors.toSet());
+        List<String> missing = distinctUsernames.stream()
+                .filter(username -> !foundUsernames.contains(username))
+                .toList();
+        if (!missing.isEmpty()) {
+            log.warn("Trainers not found with usernames: {}", missing);
+            throw new EntityNotFoundException("Trainers not found with usernames: " + missing);
+        }
+
+        for (Trainer trainer : new ArrayList<>(trainee.getTrainers())) {
+            trainee.removeTrainer(trainer);
+        }
+        found.forEach(trainee::addTrainer);
+        log.info("Updated trainers of trainee {}: {}", traineeUsername, distinctUsernames);
+        return Set.copyOf(trainee.getTrainers());
     }
 }

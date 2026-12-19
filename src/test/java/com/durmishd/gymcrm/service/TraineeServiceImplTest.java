@@ -1,8 +1,10 @@
 package com.durmishd.gymcrm.service;
 
 import com.durmishd.gymcrm.dao.TraineeDao;
+import com.durmishd.gymcrm.dao.TrainerDao;
 import com.durmishd.gymcrm.exceptions.EntityNotFoundException;
 import com.durmishd.gymcrm.model.Trainee;
+import com.durmishd.gymcrm.model.Trainer;
 import com.durmishd.gymcrm.model.User;
 import com.durmishd.gymcrm.util.PasswordGenerator;
 import com.durmishd.gymcrm.util.UsernameGenerator;
@@ -16,9 +18,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,6 +40,8 @@ class TraineeServiceImplTest {
     @Mock
     private TraineeDao dao;
     @Mock
+    private TrainerDao trainerDao;
+    @Mock
     private PasswordGenerator passwordGenerator;
     @Mock
     private UsernameGenerator usernameGenerator;
@@ -45,6 +52,7 @@ class TraineeServiceImplTest {
     void setUp() {
         service = new TraineeServiceImpl();
         service.setTraineeDao(dao);
+        service.setTrainerDao(trainerDao);
         service.setPasswordGenerator(passwordGenerator);
         service.setUsernameGenerator(usernameGenerator);
     }
@@ -198,6 +206,68 @@ class TraineeServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> service.delete("John.Smith"));
         verify(dao, never()).delete(any());
+    }
+
+    @Test
+    void should_replaceTrainersAndSyncBothSides_when_updateTrainers() {
+        Trainee trainee = trainee("John.Smith", "John", "Smith");
+        Trainer old = trainer("Old.Coach");
+        trainee.addTrainer(old);
+        Trainer anna = trainer("Anna.Lee");
+        Trainer mark = trainer("Mark.Ray");
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
+        when(trainerDao.findByUsernames(List.of("Anna.Lee", "Mark.Ray"))).thenReturn(List.of(anna, mark));
+
+        Set<Trainer> result = service.updateTrainers("John.Smith", List.of("Anna.Lee", "Mark.Ray", "Anna.Lee"));
+
+        assertEquals(Set.of(anna, mark), result);
+        assertTrue(anna.getTrainees().contains(trainee));
+        assertTrue(mark.getTrainees().contains(trainee));
+        assertFalse(old.getTrainees().contains(trainee));
+    }
+
+    @Test
+    void should_throwEntityNotFoundAndKeepTrainers_when_updateTrainersWithUnknownUsername() {
+        Trainee trainee = trainee("John.Smith", "John", "Smith");
+        Trainer old = trainer("Old.Coach");
+        trainee.addTrainer(old);
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
+        when(trainerDao.findByUsernames(List.of("Anna.Lee", "Ghost.User"))).thenReturn(List.of(trainer("Anna.Lee")));
+
+        EntityNotFoundException e = assertThrows(EntityNotFoundException.class,
+                () -> service.updateTrainers("John.Smith", List.of("Anna.Lee", "Ghost.User")));
+
+        assertTrue(e.getMessage().contains("Ghost.User"));
+        assertEquals(Set.of(old), trainee.getTrainers());
+        assertTrue(old.getTrainees().contains(trainee));
+    }
+
+    @Test
+    void should_removeAllTrainers_when_updateTrainersWithEmptyList() {
+        Trainee trainee = trainee("John.Smith", "John", "Smith");
+        Trainer old = trainer("Old.Coach");
+        trainee.addTrainer(old);
+        when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
+
+        Set<Trainer> result = service.updateTrainers("John.Smith", List.of());
+
+        assertTrue(result.isEmpty());
+        assertFalse(old.getTrainees().contains(trainee));
+        verifyNoInteractions(trainerDao);
+    }
+
+    @Test
+    void should_throwIllegalArgument_when_updateTrainersWithNullList() {
+        assertThrows(IllegalArgumentException.class, () -> service.updateTrainers("John.Smith", null));
+        verifyNoInteractions(dao, trainerDao);
+    }
+
+    private static Trainer trainer(String username) {
+        User user = new User();
+        user.setUsername(username);
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        return trainer;
     }
 
     private static Trainee trainee(String username, String firstName, String lastName) {

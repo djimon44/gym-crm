@@ -71,6 +71,16 @@ public class Trainee {
         return trainings;
     }
 
+    public void addTrainer(Trainer trainer) {
+        trainers.add(trainer);
+        trainer.getTrainees().add(this);
+    }
+
+    public void removeTrainer(Trainer trainer) {
+        trainers.remove(trainer);
+        trainer.getTrainees().remove(this);
+    }
+
     @Override
     public String toString() {
         return "Trainee{" +
