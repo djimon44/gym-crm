@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -185,6 +186,22 @@ class TrainerServiceImplTest {
         when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> service.selectByUsername("Anna.Lee"));
+    }
+
+    @Test
+    void should_delegateToDao_when_findNotAssignedToTrainee() {
+        List<Trainer> unassigned = List.of(trainer("Anna.Lee", "Anna", "Lee"));
+        when(dao.findNotAssignedToTrainee("John.Smith")).thenReturn(unassigned);
+
+        assertSame(unassigned, service.findNotAssignedToTrainee("John.Smith"));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_findNotAssignedToTraineeWithBlankUsername(String username) {
+        assertThrows(IllegalArgumentException.class, () -> service.findNotAssignedToTrainee(username));
+        verifyNoInteractions(dao);
     }
 
     private static Trainer trainer(String username, String firstName, String lastName) {

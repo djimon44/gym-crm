@@ -14,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
@@ -96,6 +98,14 @@ public class TrainerServiceImpl implements TrainerService {
         existing.setSpecialization(specialization);
         log.info("Updated trainer with username: {}", existing.getUser().getUsername());
         return existing;
+    }
+
+    @Override
+    public List<Trainer> findNotAssignedToTrainee(String traineeUsername) {
+        requireText(traineeUsername, "Trainee username");
+        List<Trainer> result = trainerDao.findNotAssignedToTrainee(traineeUsername);
+        log.debug("Found {} active trainers not assigned to trainee {}", result.size(), traineeUsername);
+        return result;
     }
 
     private TrainingType resolveTrainingType(TrainingType specialization) {

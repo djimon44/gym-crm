@@ -48,7 +48,7 @@ public class TrainerDaoImpl implements TrainerDao {
     @Override
     public List<Trainer> findNotAssignedToTrainee(String traineeUsername) {
         log.debug("Finding trainers not assigned to trainee with username: {}", traineeUsername);
-        return em.createQuery("select t from Trainer t join fetch t.user where t.id not in (select assigned.id from Trainee te join te.trainers assigned where te.user.username = :traineeUsername)", Trainer.class)
+        return em.createQuery("select t from Trainer t join fetch t.user u where t.id not in (select assigned.id from Trainee te join te.trainers assigned where te.user.username = :traineeUsername) and u.active = true", Trainer.class)
                 .setParameter("traineeUsername", traineeUsername)
                 .getResultList();
     }
