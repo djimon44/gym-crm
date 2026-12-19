@@ -10,10 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
+@Transactional(readOnly = true)
 public class TraineeServiceImpl implements TraineeService {
     private static final Logger log = LoggerFactory.getLogger(TraineeServiceImpl.class);
 
@@ -37,6 +39,7 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
+    @Transactional
     public Trainee create(Trainee trainee) {
         if (trainee == null) {
             throw new IllegalArgumentException("Trainee must not be null");
@@ -68,6 +71,7 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
+    @Transactional
     public Trainee update(Trainee trainee) {
         if (trainee == null || trainee.getUser() == null) {
             throw new IllegalArgumentException("Trainee and its user must not be null");
@@ -85,6 +89,7 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
+    @Transactional
     public void delete(String username) {
         Trainee trainee = selectByUsername(username);
         dao.delete(trainee);

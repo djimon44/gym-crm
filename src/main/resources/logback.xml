@@ -5,6 +5,7 @@
         </encoder>
     </appender>
     <logger name="com.durmishd.gymcrm" level="DEBUG"/>
+    <logger name="org.hibernate.SQL" level="DEBUG"/>
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
     </root>

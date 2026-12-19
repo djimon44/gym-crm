@@ -12,10 +12,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import static com.durmishd.gymcrm.util.Validation.requireText;
 
 @Service
+@Transactional(readOnly = true)
 public class TrainerServiceImpl implements TrainerService {
     private static final Logger log = LoggerFactory.getLogger(TrainerServiceImpl.class);
 
@@ -45,6 +47,7 @@ public class TrainerServiceImpl implements TrainerService {
     }
 
     @Override
+    @Transactional
     public Trainer create(Trainer trainer) {
         if (trainer == null) {
             throw new IllegalArgumentException("Trainer must not be null");
@@ -55,16 +58,7 @@ public class TrainerServiceImpl implements TrainerService {
         }
         String firstName = requireText(user.getFirstName(), "First name");
         String lastName = requireText(user.getLastName(), "Last name");
-
-        TrainingType specialization = trainer.getSpecialization();
-        if (specialization == null) {
-            throw new IllegalArgumentException("Specialization must not be null");
-        }
-        String specializationName = specialization.getName();
-        trainer.setSpecialization(trainingTypeDao.findByName(specializationName).orElseThrow(() -> {
-            log.warn("Training type not found with name: {}", specializationName);
-            return new EntityNotFoundException("Training type not found with name: " + specializationName);
-        }));
+        trainer.setSpecialization(resolveTrainingType(trainer.getSpecialization()));
 
         user.setPassword(passwordGenerator.generatePassword());
         user.setUsername(usernameGenerator.generateUsername(firstName, lastName));
@@ -86,18 +80,31 @@ public class TrainerServiceImpl implements TrainerService {
     }
 
     @Override
+    @Transactional
     public Trainer update(Trainer trainer) {
         if (trainer == null || trainer.getUser() == null) {
             throw new IllegalArgumentException("Trainer and its user must not be null");
         }
         String firstName = requireText(trainer.getUser().getFirstName(), "First name");
         String lastName = requireText(trainer.getUser().getLastName(), "Last name");
+        TrainingType specialization = resolveTrainingType(trainer.getSpecialization());
 
         Trainer existing = selectByUsername(trainer.getUser().getUsername());
         existing.getUser().setFirstName(firstName);
         existing.getUser().setLastName(lastName);
-        existing.setSpecialization(trainer.getSpecialization());
+        existing.setSpecialization(specialization);
         log.info("Updated trainer with username: {}", existing.getUser().getUsername());
         return existing;
+    }
+
+    private TrainingType resolveTrainingType(TrainingType specialization) {
+        if (specialization == null) {
+            throw new IllegalArgumentException("Specialization must not be null");
+        }
+        String name = specialization.getName();
+        return trainingTypeDao.findByName(name).orElseThrow(() -> {
+            log.warn("Training type not found with name: {}", name);
+            return new EntityNotFoundException("Training type not found with name: " + name);
+        });
     }
 }

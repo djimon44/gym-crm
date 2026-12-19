@@ -110,8 +110,9 @@ class TrainerServiceImplTest {
 
         Trainer changes = trainer("Anna.Lee", "Ann", "Leigh");
         changes.getUser().setPassword("newPass");
-        TrainingType pilates = new TrainingType("Pilates");
-        changes.setSpecialization(pilates);
+        changes.setSpecialization(new TrainingType("Pilates"));
+        TrainingType managedPilates = new TrainingType("Pilates");
+        when(trainingTypeDao.findByName("Pilates")).thenReturn(Optional.of(managedPilates));
 
         Trainer result = service.update(changes);
 
@@ -120,15 +121,18 @@ class TrainerServiceImplTest {
         assertEquals("oldPass123", result.getUser().getPassword());
         assertEquals("Ann", result.getUser().getFirstName());
         assertEquals("Leigh", result.getUser().getLastName());
-        assertSame(pilates, result.getSpecialization());
+        assertSame(managedPilates, result.getSpecialization());
         verify(dao, never()).create(any());
     }
 
     @Test
     void should_throwEntityNotFound_when_updateWithMissingUsername() {
+        Trainer ghost = trainer("Ghost.User", "Anna", "Lee");
+        ghost.setSpecialization(new TrainingType("Yoga"));
+        when(trainingTypeDao.findByName("Yoga")).thenReturn(Optional.of(new TrainingType("Yoga")));
         when(dao.findByUsername("Ghost.User")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.update(trainer("Ghost.User", "Anna", "Lee")));
+        assertThrows(EntityNotFoundException.class, () -> service.update(ghost));
     }
 
     @Test
