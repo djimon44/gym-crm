@@ -16,6 +16,7 @@ import static com.durmishd.gymcrm.util.Validation.requireText;
 public class UserServiceImpl implements UserService {
     private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
     static final int MIN_PASSWORD_LENGTH = 10;
+    static final int MAX_PASSWORD_LENGTH = 100;
 
     private UserDao userDao;
 
@@ -29,8 +30,9 @@ public class UserServiceImpl implements UserService {
     public void changePassword(String username, String newPassword) {
         requireText(username, "Username");
         requireText(newPassword, "New password");
-        if (newPassword.length() < MIN_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException("New password must be at least " + MIN_PASSWORD_LENGTH + " characters long");
+        if (newPassword.length() < MIN_PASSWORD_LENGTH || newPassword.length() > MAX_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException("New password must be between " + MIN_PASSWORD_LENGTH
+                    + " and " + MAX_PASSWORD_LENGTH + " characters long");
         }
 
         User user = findUser(username);

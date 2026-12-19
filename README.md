@@ -15,7 +15,7 @@ configuration at an in-memory H2 database in PostgreSQL mode, and Flyway applies
 from `src/main/resources/db/migration` to it, so the DAO tests run real queries against the real
 schema. Service, facade and util tests are plain Mockito unit tests.
 
-The database password can be overridden with the `DB_PASSWORD` environment variable.
+The database password can be overridden with the `GYMCRM_DB_PASSWORD` environment variable.
 The schema is owned by Flyway; Hibernate only validates it (`hbm2ddl.auto=validate`).
 
 `Main` walks through every feature: it creates a trainer and a trainee, logs in, assigns the trainer,
@@ -86,7 +86,7 @@ an inactive user can still log in, including to reactivate themselves. The flag 
 visibility: inactive trainers are not offered in the "unassigned trainers" list.
 
 **Password rules.**
-New passwords must be non-blank, at least 10 characters, and different from the current one;
+New passwords must be non-blank, 10 to 100 characters, and different from the current one;
 otherwise `IllegalArgumentException`. The checks that need no data run before the user is loaded.
 Generated passwords are 10 random characters from `SecureRandom` and always contain an upper-case
 letter, a lower-case letter, a digit and a special character.
@@ -127,9 +127,6 @@ managed type by name instead of trusting the object they were given.
 - **Passwords are stored in plain text.** A real system would store a BCrypt (or Argon2) hash and
   compare with the hash function; the comparison already uses `MessageDigest.isEqual` to be
   constant-time.
-- **No maximum password length in code.** The `users.password` column is `VARCHAR(100)`, but
-  `changePassword` only checks the 10-character minimum. A longer password is rejected by the
-  database at flush with a persistence exception instead of a clear `IllegalArgumentException`.
 - **Two transactions per facade call.** Authentication runs in its own read-only transaction and the
   service call in a second one, so the user is loaded twice. It is correct and costs one extra query.
   The alternative is `@Transactional` on the facade method, which the service transactions would join

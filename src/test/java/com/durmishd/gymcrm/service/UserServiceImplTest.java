@@ -69,6 +69,16 @@ class UserServiceImplTest {
     }
 
     @Test
+    void should_throwIllegalArgument_when_changePasswordWithTooLongPassword() {
+        String tooLong = "a".repeat(UserServiceImpl.MAX_PASSWORD_LENGTH + 1);
+
+        assertThrows(IllegalArgumentException.class, () -> service.changePassword("John.Smith", tooLong));
+
+        verifyNoInteractions(userDao);
+        assertEquals(CURRENT_PASSWORD, user.getPassword());
+    }
+
+    @Test
     void should_throwIllegalArgument_when_changePasswordToCurrentPassword() {
         when(userDao.findByUsername("John.Smith")).thenReturn(Optional.of(user));
 
