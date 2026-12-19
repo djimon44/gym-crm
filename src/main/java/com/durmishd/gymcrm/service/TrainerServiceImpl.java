@@ -81,15 +81,16 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     @Transactional
-    public Trainer update(Trainer trainer) {
-        if (trainer == null || trainer.getUser() == null) {
+    public Trainer update(String username, Trainer changes) {
+        requireText(username, "Username");
+        if (changes == null || changes.getUser() == null) {
             throw new IllegalArgumentException("Trainer and its user must not be null");
         }
-        String firstName = requireText(trainer.getUser().getFirstName(), "First name");
-        String lastName = requireText(trainer.getUser().getLastName(), "Last name");
-        TrainingType specialization = resolveTrainingType(trainer.getSpecialization());
+        String firstName = requireText(changes.getUser().getFirstName(), "First name");
+        String lastName = requireText(changes.getUser().getLastName(), "Last name");
+        TrainingType specialization = resolveTrainingType(changes.getSpecialization());
 
-        Trainer existing = selectByUsername(trainer.getUser().getUsername());
+        Trainer existing = selectByUsername(username);
         existing.getUser().setFirstName(firstName);
         existing.getUser().setLastName(lastName);
         existing.setSpecialization(specialization);

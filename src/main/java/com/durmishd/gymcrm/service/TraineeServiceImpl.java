@@ -72,18 +72,19 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     @Transactional
-    public Trainee update(Trainee trainee) {
-        if (trainee == null || trainee.getUser() == null) {
+    public Trainee update(String username, Trainee changes) {
+        requireText(username, "Username");
+        if (changes == null || changes.getUser() == null) {
             throw new IllegalArgumentException("Trainee and its user must not be null");
         }
-        String firstName = requireText(trainee.getUser().getFirstName(), "First name");
-        String lastName = requireText(trainee.getUser().getLastName(), "Last name");
+        String firstName = requireText(changes.getUser().getFirstName(), "First name");
+        String lastName = requireText(changes.getUser().getLastName(), "Last name");
 
-        Trainee existing = selectByUsername(trainee.getUser().getUsername());
+        Trainee existing = selectByUsername(username);
         existing.getUser().setFirstName(firstName);
         existing.getUser().setLastName(lastName);
-        existing.setDateOfBirth(trainee.getDateOfBirth());
-        existing.setAddress(trainee.getAddress());
+        existing.setDateOfBirth(changes.getDateOfBirth());
+        existing.setAddress(changes.getAddress());
         log.info("Updated trainee with username: {}", existing.getUser().getUsername());
         return existing;
     }

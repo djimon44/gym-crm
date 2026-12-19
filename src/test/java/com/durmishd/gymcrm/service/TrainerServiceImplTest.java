@@ -108,13 +108,13 @@ class TrainerServiceImplTest {
         existing.setSpecialization(new TrainingType("Yoga"));
         when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.of(existing));
 
-        Trainer changes = trainer("Anna.Lee", "Ann", "Leigh");
+        Trainer changes = trainer(null, "Ann", "Leigh");
         changes.getUser().setPassword("newPass");
         changes.setSpecialization(new TrainingType("Pilates"));
         TrainingType managedPilates = new TrainingType("Pilates");
         when(trainingTypeDao.findByName("Pilates")).thenReturn(Optional.of(managedPilates));
 
-        Trainer result = service.update(changes);
+        Trainer result = service.update("Anna.Lee", changes);
 
         assertSame(existing, result);
         assertEquals("Anna.Lee", result.getUser().getUsername());
@@ -127,23 +127,23 @@ class TrainerServiceImplTest {
 
     @Test
     void should_throwEntityNotFound_when_updateWithMissingUsername() {
-        Trainer ghost = trainer("Ghost.User", "Anna", "Lee");
-        ghost.setSpecialization(new TrainingType("Yoga"));
+        Trainer changes = trainer(null, "Anna", "Lee");
+        changes.setSpecialization(new TrainingType("Yoga"));
         when(trainingTypeDao.findByName("Yoga")).thenReturn(Optional.of(new TrainingType("Yoga")));
         when(dao.findByUsername("Ghost.User")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.update(ghost));
+        assertThrows(EntityNotFoundException.class, () -> service.update("Ghost.User", changes));
     }
 
     @Test
     void should_throwIllegalArgument_when_updateWithNullUser() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(new Trainer()));
+        assertThrows(IllegalArgumentException.class, () -> service.update("Anna.Lee", new Trainer()));
         verifyNoInteractions(dao);
     }
 
     @Test
     void should_throwIllegalArgument_when_updateWithNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        assertThrows(IllegalArgumentException.class, () -> service.update("Anna.Lee", null));
         verifyNoInteractions(dao);
     }
 
@@ -154,10 +154,10 @@ class TrainerServiceImplTest {
         stored.setSpecialization(yoga);
         // lenient: the lookup may or may not happen before validation; the stored object must stay intact either way
         lenient().when(dao.findByUsername("Anna.Lee")).thenReturn(Optional.of(stored));
-        Trainer changes = trainer("Anna.Lee", "Ann", " ");
+        Trainer changes = trainer(null, "Ann", " ");
         changes.setSpecialization(new TrainingType("Pilates"));
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(changes));
+        assertThrows(IllegalArgumentException.class, () -> service.update("Anna.Lee", changes));
 
         assertEquals("Anna", stored.getUser().getFirstName());
         assertEquals("Lee", stored.getUser().getLastName());

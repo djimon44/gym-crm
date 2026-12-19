@@ -7,7 +7,7 @@ public interface TraineeService {
 
     Trainee selectByUsername(String username);
 
-    Trainee update(Trainee trainee);
+    Trainee update(String username, Trainee changes);
 
     void delete(String username);
 }

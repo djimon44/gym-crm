@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,7 +66,7 @@ class TrainingServiceImplTest {
         when(trainingTypeDao.findByName("Yoga")).thenReturn(Optional.of(managedYoga));
         when(trainingDao.create(training)).thenReturn(training);
 
-        Training result = service.create(training);
+        Training result = service.create("John.Smith", training);
 
         assertSame(training, result);
         assertSame(managedTrainee, result.getTrainee());
@@ -75,13 +77,16 @@ class TrainingServiceImplTest {
 
     @Test
     void should_throwIllegalArgument_when_trainingIsNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.create(null));
+        assertThrows(IllegalArgumentException.class, () -> service.create("John.Smith", null));
         verify(trainingDao, never()).create(any());
     }
 
-    @Test
-    void should_throwIllegalArgument_when_traineeIsNull() {
-        assertInvalid(t -> t.setTrainee(null));
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void should_throwIllegalArgument_when_traineeUsernameIsBlank(String traineeUsername) {
+        assertThrows(IllegalArgumentException.class, () -> service.create(traineeUsername, training));
+        verifyNoInteractions(traineeDao, trainerDao, trainingTypeDao, trainingDao);
     }
 
     @Test
@@ -124,7 +129,7 @@ class TrainingServiceImplTest {
     void should_throwEntityNotFound_when_traineeIsMissing() {
         when(traineeDao.findByUsername("John.Smith")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.create(training));
+        assertThrows(EntityNotFoundException.class, () -> service.create("John.Smith", training));
         verify(trainingDao, never()).create(any());
     }
 
@@ -133,25 +138,22 @@ class TrainingServiceImplTest {
         when(traineeDao.findByUsername("John.Smith")).thenReturn(Optional.of(new Trainee()));
         when(trainerDao.findByUsername("Anna.Lee")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.create(training));
+        assertThrows(EntityNotFoundException.class, () -> service.create("John.Smith", training));
         verify(trainingDao, never()).create(any());
     }
 
     private void assertInvalid(Consumer<Training> breakIt) {
         breakIt.accept(training);
 
-        assertThrows(IllegalArgumentException.class, () -> service.create(training));
+        assertThrows(IllegalArgumentException.class, () -> service.create("John.Smith", training));
         verify(trainingDao, never()).create(any());
     }
 
     private static Training validTraining() {
-        Trainee trainee = new Trainee();
-        trainee.setUser(user("John.Smith"));
         Trainer trainer = new Trainer();
         trainer.setUser(user("Anna.Lee"));
 
         Training training = new Training();
-        training.setTrainee(trainee);
         training.setTrainer(trainer);
         training.setTrainingName("Morning Yoga");
         training.setTrainingType(new TrainingType("Yoga"));

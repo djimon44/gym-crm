@@ -57,4 +57,16 @@ public class Trainer {
                 ", user=" + user +
                 '}';
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Trainer other)) return false;
+        return id != null && id.equals(other.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Trainer.class.hashCode();
+    }
 }

@@ -48,10 +48,10 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional
-    public Training create(Training training) {
+    public Training create(String traineeUsername, Training training) {
+        requireText(traineeUsername, "Trainee username");
         validateTraining(training);
 
-        String traineeUsername = training.getTrainee().getUser().getUsername();
         Trainee trainee = traineeDao.findByUsername(traineeUsername).orElseThrow(() -> {
             log.warn("Trainee not found with username: {}", traineeUsername);
             return new EntityNotFoundException("Trainee not found with username: " + traineeUsername);
@@ -80,10 +80,6 @@ public class TrainingServiceImpl implements TrainingService {
         if (training == null) {
             throw new IllegalArgumentException("Training cannot be null");
         }
-        if (training.getTrainee() == null || training.getTrainee().getUser() == null) {
-            throw new IllegalArgumentException("Trainee cannot be null");
-        }
-        requireText(training.getTrainee().getUser().getUsername(), "Trainee username");
         if (training.getTrainer() == null || training.getTrainer().getUser() == null) {
             throw new IllegalArgumentException("Trainer cannot be null");
         }

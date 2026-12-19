@@ -100,12 +100,12 @@ class TraineeServiceImplTest {
         existing.getUser().setActive(true);
         when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
 
-        Trainee changes = trainee("John.Smith", "Johnny", "Smithson");
+        Trainee changes = trainee(null, "Johnny", "Smithson");
         changes.getUser().setPassword("newPass");
         changes.setAddress("Batumi");
         changes.setDateOfBirth(LocalDate.of(2000, 1, 15));
 
-        Trainee result = service.update(changes);
+        Trainee result = service.update("John.Smith", changes);
 
         assertSame(existing, result);
         assertEquals("John.Smith", result.getUser().getUsername());
@@ -122,18 +122,18 @@ class TraineeServiceImplTest {
     void should_throwEntityNotFound_when_updateWithMissingUsername() {
         when(dao.findByUsername("Ghost.User")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.update(trainee("Ghost.User", "John", "Smith")));
+        assertThrows(EntityNotFoundException.class, () -> service.update("Ghost.User", trainee(null, "John", "Smith")));
     }
 
     @Test
     void should_throwIllegalArgument_when_updateWithNullUser() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(new Trainee()));
+        assertThrows(IllegalArgumentException.class, () -> service.update("John.Smith", new Trainee()));
         verifyNoInteractions(dao);
     }
 
     @Test
     void should_throwIllegalArgument_when_updateWithNull() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        assertThrows(IllegalArgumentException.class, () -> service.update("John.Smith", null));
         verifyNoInteractions(dao);
     }
 
@@ -143,10 +143,10 @@ class TraineeServiceImplTest {
         stored.setAddress("Tbilisi");
         // lenient: the lookup may or may not happen before validation; the stored object must stay intact either way
         lenient().when(dao.findByUsername("John.Smith")).thenReturn(Optional.of(stored));
-        Trainee changes = trainee("John.Smith", "Johnny", " ");
+        Trainee changes = trainee(null, "Johnny", " ");
         changes.setAddress("Batumi");
 
-        assertThrows(IllegalArgumentException.class, () -> service.update(changes));
+        assertThrows(IllegalArgumentException.class, () -> service.update("John.Smith", changes));
 
         assertEquals("John", stored.getUser().getFirstName());
         assertEquals("Smith", stored.getUser().getLastName());

@@ -7,5 +7,5 @@ public interface TrainerService {
 
     Trainer selectByUsername(String username);
 
-    Trainer update(Trainer trainer);
+    Trainer update(String username, Trainer changes);
 }
